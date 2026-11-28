@@ -1,0 +1,17 @@
+name: Bug report
+description: Report something that behaves incorrectly.
+body:
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Actual and expected behavior
+      description: Describe what happened, who is affected, and what should happen.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps and environment
+      description: Include the GitHub page type, browser and extension versions, and any relevant evidence.
+    validations:
+      required: true
