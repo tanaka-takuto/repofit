@@ -1,0 +1,23 @@
+# RepoFit
+
+RepoFit is a browser extension project for making GitHub easier to read and navigate.
+
+## Development setup
+
+Use Node.js 24 and npm. Run these commands from the repository root after cloning.
+
+```sh
+npm ci
+npm run setup
+```
+
+`npm run setup` enables the repository's Git hooks for the clone. Use `npm run check` for Oxfmt formatting, Oxlint linting, and tests. Use `npm run format` to apply formatting fixes.
+
+## Git and pull requests
+
+1. Create a GitHub Issue and work on a branch such as `issue/#123` or `issue/#123-extension-action`. Quote names containing `#` in shell commands.
+2. Use an Issue-numbered, single-line Conventional Commit such as `fix(#123): Improve the review header`. The commit hook checks the message and runs format and lint checks against staged files. Before a branch push, the hooks check the destination name and test the commit being pushed.
+3. Open a pull request and link every Issue cited by its new commits in the **Development** section. Use `Closes #123` for an Issue the PR completes. If you link an Issue after CI runs, rerun the Git policy job.
+4. Review both CI results before merging. For a squash merge, use an Issue-numbered subject and leave the commit body empty. The workflow also checks commits added to `main`, including any commit GitHub creates during a merge.
+
+GitHub Actions reports policy failures on pull requests and pushes to `main`. In this repository, merging relies on checking those results.

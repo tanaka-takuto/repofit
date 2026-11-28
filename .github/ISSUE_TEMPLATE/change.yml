@@ -1,0 +1,17 @@
+name: Change proposal
+description: Propose a feature, an improvement, or a development task.
+body:
+  - type: textarea
+    id: purpose
+    attributes:
+      label: Problem and desired outcome
+      description: Explain what you want to achieve and why.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Scope and acceptance criteria
+      description: List the requested behavior and how to verify it.
+    validations:
+      required: true

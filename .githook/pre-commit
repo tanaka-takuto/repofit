@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+
+git diff --cached --check
+root=$(pwd -P)
+tools="$root/node_modules/.bin"
+if [ ! -x "$tools/oxfmt" ] || [ ! -x "$tools/oxlint" ]; then
+  printf '%s\n' 'Install the development dependencies with npm ci before committing.' >&2
+  exit 1
+fi
+
+snapshot=$(mktemp -d)
+trap 'rm -rf "$snapshot"' EXIT
+trap 'exit 1' HUP INT TERM
+
+# Check the index so unstaged changes cannot hide or cause failures.
+git checkout-index --all --prefix="$snapshot/"
+PATH="$tools:$PATH" npm --prefix "$snapshot" run check:style

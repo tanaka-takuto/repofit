@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+
+revisions=$(node scripts/check-git.mjs push-revisions)
+[ -n "$revisions" ] || exit 0
+
+root=$(pwd -P)
+snapshot=$(mktemp -d)
+trap 'rm -rf "$snapshot"' EXIT
+trap 'exit 1' HUP INT TERM
+
+# Revisions contain only validated object IDs. Use a separate index for each tip.
+for revision in $revisions; do
+  tree="$snapshot/$revision"
+  mkdir "$tree"
+  GIT_INDEX_FILE="$snapshot/$revision.index" git read-tree "$revision"
+  GIT_INDEX_FILE="$snapshot/$revision.index" git checkout-index --all --prefix="$tree/"
+
+  if [ -d "$root/node_modules" ] && [ ! -e "$tree/node_modules" ] &&
+    cmp -s "$root/package-lock.json" "$tree/package-lock.json" &&
+    cmp -s "$root/package.json" "$tree/package.json"; then
+    ln -s "$root/node_modules" "$tree/node_modules"
+  else
+    npm --prefix "$tree" ci
+  fi
+  printf 'Testing pushed commit %s\n' "$revision"
+  npm --prefix "$tree" test
+done
