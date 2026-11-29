@@ -6,6 +6,9 @@ import { CopyMarkdownLink } from "../../features/copy-markdown-link/CopyMarkdown
 import graphCss from "../../features/dependency-graph/dependency-graph.css?inline";
 import { DependencyGraph } from "../../features/dependency-graph/DependencyGraph";
 import { createGraphSession } from "../../features/dependency-graph/session";
+import "../../features/milestone-calendar/milestone-calendar.css";
+import { MilestoneCalendar } from "../../features/milestone-calendar/MilestoneCalendar";
+import { milestoneControl } from "../../features/milestone-calendar/github-milestones";
 import frameCss from "../../features/page-frame/frame.css?inline";
 import { PageFrame } from "../../features/page-frame/PageFrame";
 import presetsCss from "../../features/reviewer-presets/presets.css?inline";
@@ -51,6 +54,7 @@ export default defineContentScript({
           path: string;
         })
       | undefined;
+    let calendar: (ReturnType<typeof mountShadow> & { key: string }) | undefined;
     let presets: ReturnType<typeof mountShadow> | undefined;
     let graph: (ReturnType<typeof mountShadow> & { target: Element; pageKey: string }) | undefined;
     let graphSession: (ReturnType<typeof createGraphSession> & { key: string }) | undefined;
@@ -144,6 +148,34 @@ export default defineContentScript({
       if (copy && header?.edit) alignCopyWithEdit(copy.host, header.edit);
       const state = page && readGithubState(page, document);
       const login = githubLogin();
+      const milestoneSection = page && login && milestoneControl(page.kind)?.section;
+      const milestoneKey =
+        page && login ? `${login}:${page.kind}:${page.repository}:${page.number}` : "";
+      if (calendar && calendar.key !== milestoneKey) {
+        calendar.root.unmount();
+        calendar.host.remove();
+        calendar = undefined;
+      }
+      if (page && milestoneSection && !calendar) {
+        calendar = {
+          ...mountShadow(milestoneSection, "repofit-milestone-calendar", ""),
+          key: milestoneKey,
+        };
+        calendar.root.render(
+          createElement(MilestoneCalendar, { page, login, section: milestoneSection }),
+        );
+      } else if (
+        page &&
+        calendar &&
+        milestoneSection &&
+        calendar.host.parentElement !== milestoneSection
+      ) {
+        // GitHub can replace the sidebar while the milestone picker is saving.
+        milestoneSection.append(calendar.host);
+        calendar.root.render(
+          createElement(MilestoneCalendar, { page, login, section: milestoneSection }),
+        );
+      }
       const section = page?.kind === "pull" && state === "open" && login ? reviewerSection() : null;
       const nextPresetKey = section ? `${page?.repository}/${page?.number}:${login}` : "";
       if (
@@ -207,6 +239,8 @@ export default defineContentScript({
       graph?.root.unmount();
       graph?.host.remove();
       graphSession?.stop();
+      calendar?.root.unmount();
+      calendar?.host.remove();
       presets?.root.unmount();
       presets?.host.remove();
     });
