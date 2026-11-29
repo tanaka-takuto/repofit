@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { codePage, pinHref } from "./code-context.ts";
+import { codeContext, codePage, pinHref } from "./code-context.ts";
 
 const oid = "a".repeat(40);
 const payload = {
@@ -9,7 +9,10 @@ const payload = {
     refInfo: { name: "release/v1", currentOid: oid },
     path: "notes/a (old).md",
   },
-  codeViewBlobLayoutRoute: {},
+  codeViewBlobLayoutRoute: { blob: { language: "Markdown" } },
+  "codeViewBlobLayoutRoute.StyledBlob": {
+    rawLines: ["# Notes", "   ```go", "x := 1", "", "```", "tail"],
+  },
 };
 const pathname = "/octo/sample/blob/release/v1/notes/a%20%28old%29.md";
 
@@ -31,4 +34,20 @@ test("pins a relative file or folder on the ref currently being browsed", () => 
     pinHref("octo/sample", "main", { kind: "tree", path: ".github/workflows" }),
     "/octo/sample/tree/main/.github/workflows",
   );
+});
+
+test("copies only the selected full lines with an immutable permalink and safe fence", () => {
+  const file = codePage(pathname, payload);
+  const snippet = codeContext(file, { start: 2, end: 5 });
+  assert.ok(snippet);
+  assert.ok(
+    snippet.includes(
+      `https://github.com/octo/sample/blob/${oid}/notes/a%20%28old%29.md?plain=1#L2-L5`,
+    ),
+  );
+  assert.ok(snippet.endsWith("\n````markdown\n   ```go\nx := 1\n\n```\n````"));
+  assert.equal(codeContext(file, { start: 4, end: 90 }), null);
+  const fileOnly = codeContext(file);
+  assert.ok(fileOnly?.includes(oid));
+  assert.doesNotMatch(fileOnly ?? "", /x := 1/u);
 });

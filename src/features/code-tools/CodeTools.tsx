@@ -1,8 +1,16 @@
-import { FileIcon, FileDirectoryIcon, PencilIcon, PinIcon, XIcon } from "@primer/octicons-react";
+import {
+  CheckIcon,
+  CopyIcon,
+  FileIcon,
+  FileDirectoryIcon,
+  PencilIcon,
+  PinIcon,
+  XIcon,
+} from "@primer/octicons-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { storage } from "wxt/utils/storage";
-import { pinHref, validPath, type PinnedPath } from "./code-context";
-import { loadCodePage, readCodePage } from "./github-code";
+import { codeContext, pinHref, validPath, type PinnedPath } from "./code-context";
+import { loadCodePage, readCodePage, selectedCodeLines } from "./github-code";
 
 function isPin(value: unknown): value is PinnedPath {
   const pin = value as Partial<PinnedPath> | null;
@@ -38,7 +46,10 @@ export function CodeTools({
   const [pins, setPins] = useState<PinnedPath[] | null>(null);
   const [storageFailure, setStorageFailure] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{
+    type: "pin" | "copy" | "copied";
+    text: string;
+  } | null>(null);
   const [editing, setEditing] = useState<PinnedPath | null>(null);
   const [description, setDescription] = useState("");
   const [pinError, setPinError] = useState("");
@@ -110,7 +121,7 @@ export function CodeTools({
       });
     } catch {
       if (pinMenu.current?.matches(":popover-open")) setPinError("Could not save pinned paths.");
-      else setFeedback("Could not save pinned paths.");
+      else setFeedback({ type: "pin", text: "Could not save pinned paths." });
       return null;
     } finally {
       writing.current = false;
@@ -147,6 +158,22 @@ export function CodeTools({
       ),
     );
     if (updated) setEditing(null);
+  }
+
+  async function copy() {
+    const lines = selectedCodeLines();
+    const message = codeContext(page, lines);
+    setFeedback(null);
+    if (!message) {
+      setFeedback({ type: "copy", text: "The selected source lines are unavailable." });
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(message);
+      setFeedback({ type: "copied", text: "Copied code context." });
+    } catch {
+      setFeedback({ type: "copy", text: "Could not copy code context. Try again." });
+    }
   }
 
   const pinned = page ? (pins?.some((item) => samePin(item, page)) ?? false) : false;
@@ -261,8 +288,30 @@ export function CodeTools({
           <PinIcon size={14} aria-hidden="true" /> Pin path
         </button>
       )}
+      {isFile && (
+        <div className="copy-control">
+          <button
+            type="button"
+            disabled={!page}
+            onMouseDown={(event) => {
+              if (selectedCodeLines()) event.preventDefault();
+            }}
+            onClick={() => void copy()}
+          >
+            {feedback?.type === "copied" ? (
+              <CheckIcon size={14} aria-hidden="true" />
+            ) : (
+              <CopyIcon size={14} aria-hidden="true" />
+            )}
+            Copy code context
+          </button>
+          <span className="feedback" role="status">
+            {feedback?.type !== "pin" ? feedback?.text : ""}
+          </span>
+        </div>
+      )}
       <span className="feedback" role="status">
-        {feedback ?? unavailable}
+        {feedback?.type === "pin" ? feedback.text : unavailable}
       </span>
     </div>
   );
