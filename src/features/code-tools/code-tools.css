@@ -177,6 +177,11 @@ li a:hover span {
   margin-block-start: 6px;
 }
 
+.copy-control {
+  position: relative;
+  display: flex;
+}
+
 .feedback:not(:empty) {
   position: absolute;
   z-index: 4;
