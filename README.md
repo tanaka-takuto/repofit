@@ -2,6 +2,10 @@
 
 RepoFit is a browser extension project for making GitHub easier to read and navigate.
 
+## Using RepoFit
+
+- Issue and pull request pages have a translucent frame based on their GitHub status. The icon in the lower-left corner identifies the page type.
+
 ## Development setup
 
 Use Node.js 24 and npm. Run these commands from the repository root after cloning.
@@ -12,6 +16,8 @@ npm run setup
 ```
 
 `npm run setup` enables the repository's Git hooks for the clone. Use `npm run check` for Oxfmt formatting, Oxlint linting, and tests. Use `npm run format` to apply formatting fixes.
+
+Run `npm run dev` for WXT development. To try a production build, run `npm run build`, open `chrome://extensions`, and use **Load unpacked** with `.output/chrome-mv3`.
 
 ## Git and pull requests
 
