@@ -4,6 +4,7 @@ RepoFit is a browser extension project for making GitHub easier to read and navi
 
 ## Using RepoFit
 
+- On the **Code** tab, choose **Pin path** on a file or folder to save it to **Pinned paths**. Add an optional description, or use the pencil icon to edit it later. The menu opens saved paths at the current branch, tag, or commit. Pins and descriptions are stored in the browser per GitHub account and repository.
 - Issue and pull request pages have a translucent frame based on their GitHub status. The icon in the lower-left corner identifies the page type.
 - Browser tab titles begin with `[Issue]` or `[PR]` on the corresponding GitHub detail pages.
 - Issue and pull request descriptions automatically use more of the available width in wide browser windows, giving Markdown tables more room.
