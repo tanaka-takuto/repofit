@@ -2,6 +2,7 @@
   "name": "repofit",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "setup": "git config --local core.hooksPath .githook",
     "format": "oxfmt --write .",
@@ -9,10 +10,24 @@
     "lint": "oxlint --deny-warnings .",
     "test": "node --test",
     "check:style": "npm run format:check && npm run lint",
-    "check": "npm run check:style && npm test"
+    "check": "npm run check:style && npm run typecheck && npm test && npm run build",
+    "dev": "wxt",
+    "typecheck": "wxt prepare && tsc --noEmit",
+    "build": "wxt build"
+  },
+  "dependencies": {
+    "@primer/octicons-react": "19.43.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@wxt-dev/module-react": "1.2.2",
     "oxfmt": "0.80.0",
-    "oxlint": "1.95.0"
+    "oxlint": "1.95.0",
+    "typescript": "5.9.3",
+    "wxt": "0.21.5"
   }
 }
