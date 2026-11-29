@@ -1,6 +1,9 @@
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { defineContentScript } from "wxt/utils/define-content-script";
+import { codeRoute } from "../../features/code-tools/code-context";
+import codeCss from "../../features/code-tools/code-tools.css?inline";
+import { CodeTools } from "../../features/code-tools/CodeTools";
 import copyCss from "../../features/copy-markdown-link/copy-markdown-link.css?inline";
 import { CopyMarkdownLink } from "../../features/copy-markdown-link/CopyMarkdownLink";
 import graphCss from "../../features/dependency-graph/dependency-graph.css?inline";
@@ -49,6 +52,7 @@ export default defineContentScript({
   matches: ["https://github.com/*"],
   main(ctx) {
     let frame: { host: HTMLElement; root: Root } | undefined;
+    let codeTools: (ReturnType<typeof mountShadow> & { target: Element; key: string }) | undefined;
     let tabTitle: ReturnType<typeof githubTabTitle> | undefined;
     let copy:
       | (ReturnType<typeof mountShadow> & {
@@ -73,6 +77,37 @@ export default defineContentScript({
     function update() {
       queued = 0;
       const { pathname } = location;
+      const login = githubLogin();
+      const code = codeRoute.exec(pathname);
+      const tree = code ? document.querySelector('react-app[app-name="code-view"]') : null;
+      const sticky = tree?.querySelector("#StickyHeader");
+      const codeTarget = sticky ?? tree?.querySelector('[data-component="SplitPageLayout.Header"]');
+      const codeKey = `${login}:${pathname}`;
+      if (
+        codeTools &&
+        (codeTools.target !== codeTarget ||
+          codeTools.key !== codeKey ||
+          !codeTools.host.isConnected)
+      ) {
+        codeTools.root.unmount();
+        codeTools.host.remove();
+        codeTools = undefined;
+      }
+      if (code?.[1] && codeTarget && !codeTools) {
+        codeTools = {
+          ...mountShadow(codeTarget, "repofit-code-tools", codeCss),
+          target: codeTarget,
+          key: codeKey,
+        };
+        codeTools.root.render(
+          createElement(CodeTools, {
+            pathname,
+            repository: code[1],
+            login,
+            isFile: code[2] === "blob",
+          }),
+        );
+      }
       const page = githubPage(pathname);
       const pullTab = pathname.split("/")[5];
       if (page && (page.kind === "issue" || !pullTab || pullTab === "conversation")) {
@@ -179,7 +214,6 @@ export default defineContentScript({
       }
       if (copy && header?.edit) alignCopyWithEdit(copy.host, header.edit);
       const state = page && readGithubState(page, document);
-      const login = githubLogin();
       const milestoneSection = page && login && milestoneControl(page.kind)?.section;
       const milestoneKey =
         page && login ? `${login}:${page.kind}:${page.repository}:${page.number}` : "";
@@ -273,6 +307,8 @@ export default defineContentScript({
         document.title = tabTitle.original;
       frame?.root.unmount();
       frame?.host.remove();
+      codeTools?.root.unmount();
+      codeTools?.host.remove();
       copy?.root.unmount();
       copy?.host.remove();
       graph?.root.unmount();
