@@ -40,8 +40,10 @@ export function requireLinkedIssues(issues, links) {
   const linked = new Set(links);
   const missing = [...new Set(issues)].filter((number) => !linked.has(number));
   if (missing.length) {
+    const reason =
+      linked.size === 0 ? "No Issue from this repository is linked in Development. " : "";
     throw new Error(
-      `Link ${missing.map((id) => `#${id}`).join(", ")} in the pull request's Development section.`,
+      `${reason}Link ${missing.map((id) => `#${id}`).join(", ")} in the pull request's Development section.`,
     );
   }
 }

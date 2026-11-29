@@ -48,6 +48,14 @@ test("requires GitHub links for every Issue cited by new commits", () => {
   assert.throws(() => requireLinkedIssues(["1", "2"], ["1"]), /#2/);
 });
 
+test("reports an empty Development link set separately from missing cited Issues", () => {
+  assert.throws(
+    () => requireLinkedIssues(["14"], []),
+    /No Issue from this repository is linked in Development\. Link #14/u,
+  );
+  assert.throws(() => requireLinkedIssues(["14"], ["12"]), /^Error: Link #14 in the pull request/u);
+});
+
 function response(oid, nodes, hasNextPage = false, endCursor = null) {
   return {
     data: {

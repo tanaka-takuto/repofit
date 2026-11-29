@@ -43,7 +43,7 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
-      - name: Check pull request branch, commits, and Issue links
+      - name: Check pull request branch, commits, and Development Issue links
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

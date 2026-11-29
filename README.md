@@ -35,7 +35,9 @@ Keep asynchronous UI stable. Render the controls and reserve the result area's s
 
 1. Create a GitHub Issue and work on a branch such as `issue/#123` or `issue/#123-extension-action`. Quote names containing `#` in shell commands.
 2. Use an Issue-numbered, single-line Conventional Commit such as `fix(#123): Improve the review header`. The commit hook checks the message and runs format and lint checks against staged files. Before a branch push, the hooks check the destination name and test the commit being pushed.
-3. Open a pull request and link every Issue cited by its new commits in the **Development** section. Use `Closes #123` for an Issue the PR completes. If you link an Issue after CI runs, rerun the Git policy job.
+3. Open a pull request and link every same-repository Issue cited by its new commits in **Development**. The **Git policy** job fails if Development has no Issue from this repository or if any cited Issue is missing. Use `Closes #123` in the PR description for an Issue the PR completes.
 4. Review both CI results before merging. For a squash merge, use an Issue-numbered subject and leave the commit body empty. The workflow also checks commits added to `main`, including any commit GitHub creates during a merge.
 
 GitHub Actions reports policy failures on pull requests and pushes to `main`. In this repository, merging relies on checking those results.
+
+GitHub Actions has no dedicated trigger for adding or removing a link in the Development sidebar. After changing links there, rerun **Git policy** from the latest PR workflow run, even if it previously passed. To rerun that job from the command line, use `gh run rerun --job JOB_ID` with the ID at the end of the job URL. The job reads the current links from GitHub again. Changes to closing keywords in the PR description trigger the existing `pull_request.edited` workflow.
