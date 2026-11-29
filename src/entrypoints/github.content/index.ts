@@ -3,6 +3,9 @@ import { createRoot, type Root } from "react-dom/client";
 import { defineContentScript } from "wxt/utils/define-content-script";
 import copyCss from "../../features/copy-markdown-link/copy-markdown-link.css?inline";
 import { CopyMarkdownLink } from "../../features/copy-markdown-link/CopyMarkdownLink";
+import graphCss from "../../features/dependency-graph/dependency-graph.css?inline";
+import { DependencyGraph } from "../../features/dependency-graph/DependencyGraph";
+import { createGraphSession } from "../../features/dependency-graph/session";
 import frameCss from "../../features/page-frame/frame.css?inline";
 import { PageFrame } from "../../features/page-frame/PageFrame";
 import presetsCss from "../../features/reviewer-presets/presets.css?inline";
@@ -10,6 +13,7 @@ import { ReviewerPresets } from "../../features/reviewer-presets/ReviewerPresets
 import "../../features/wide-description/wide-description.css";
 import { githubPage, githubTabTitle, githubTitleHeader, readGithubState } from "../../github/page";
 import { githubLogin, reviewerSection } from "../../github/reviewers";
+import statusCss from "../../styles/status-colors.css?inline";
 
 function mountShadow(parent: Element, name: string, css: string, after = false) {
   const host = document.createElement(name);
@@ -48,6 +52,8 @@ export default defineContentScript({
         })
       | undefined;
     let presets: ReturnType<typeof mountShadow> | undefined;
+    let graph: (ReturnType<typeof mountShadow> & { target: Element; pageKey: string }) | undefined;
+    let graphSession: (ReturnType<typeof createGraphSession> & { key: string }) | undefined;
     let anchor: Element | null = null;
     let presetKey = "";
     let rendered = "";
@@ -67,6 +73,48 @@ export default defineContentScript({
       tabTitle = githubTabTitle(page, document.title, tabTitle);
       if (document.title !== tabTitle.displayed) document.title = tabTitle.displayed;
       const header = page && githubTitleHeader(page, document);
+      const pullMetadata =
+        page?.kind === "pull"
+          ? document.querySelector(
+              '[data-telemetry-action="pull_requests.header.region"] [data-component="PageHeader.Description"]',
+            )
+          : null;
+      const graphTarget = page
+        ? (pullMetadata ??
+          document.querySelector(
+            page.kind === "issue"
+              ? '[data-testid="issue-metadata-fixed"], .gh-header .gh-header-meta'
+              : ".gh-header .gh-header-meta",
+          ))
+        : null;
+      const graphPageKey = page ? `${page.kind}:${page.repository}:${page.number}` : "";
+      if (
+        graph &&
+        (graph.target !== graphTarget || graph.pageKey !== graphPageKey || !graph.host.isConnected)
+      ) {
+        const details = graph.host.shadowRoot?.querySelector("details");
+        if (graph.pageKey === graphPageKey && details) graphSession?.setOpen(details.open);
+        graph.root.unmount();
+        graph.host.remove();
+        graph = undefined;
+      }
+      if (graphSession?.key !== graphPageKey) {
+        graphSession?.stop();
+        graphSession = page ? { ...createGraphSession(page), key: graphPageKey } : undefined;
+      }
+      if (graphTarget && graphSession && !graph) {
+        graph = {
+          ...mountShadow(
+            graphTarget,
+            "repofit-dependency-graph",
+            statusCss + graphCss,
+            !pullMetadata,
+          ),
+          target: graphTarget,
+          pageKey: graphPageKey,
+        };
+        graph.root.render(createElement(DependencyGraph, { session: graphSession }));
+      }
       if (
         copy &&
         (!header ||
@@ -123,7 +171,7 @@ export default defineContentScript({
       const key = `${page.kind}:${state}`;
       if (!frame?.host.isConnected) {
         frame?.root.unmount();
-        frame = mountShadow(document.body, "repofit-page-frame", frameCss);
+        frame = mountShadow(document.body, "repofit-page-frame", statusCss + frameCss);
         rendered = "";
       }
       if (key !== rendered) {
@@ -156,6 +204,9 @@ export default defineContentScript({
       frame?.host.remove();
       copy?.root.unmount();
       copy?.host.remove();
+      graph?.root.unmount();
+      graph?.host.remove();
+      graphSession?.stop();
       presets?.root.unmount();
       presets?.host.remove();
     });

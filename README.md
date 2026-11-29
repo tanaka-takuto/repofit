@@ -8,8 +8,11 @@ RepoFit is a browser extension project for making GitHub easier to read and navi
 - Browser tab titles begin with `[Issue]` or `[PR]` on the corresponding GitHub detail pages.
 - Issue and pull request descriptions automatically use more of the available width in wide browser windows, giving Markdown tables more room.
 - Use the **Copy Markdown link** icon in the issue or pull request header to copy its title and canonical URL.
+- The **Dependencies** panel below the status row shows related issues and pull requests. Select the panel heading to collapse or expand it, or select a card to open that item on GitHub.
 - On an open pull request, use **Add preset** below **Reviewers** to name a group and select eligible users. Use **Request reviews** on a saved preset to apply it. Presets are stored in the browser for the current GitHub account and repository.
 - Reviewer presets use the signed-in GitHub page and its reviewer picker. They require the **Manage reviewers** control on GitHub's pull request overview.
+
+The dependency graph reads the GitHub page and its relationship data with the current browser session. An issue shows its direct parent, sub-issues, blocking relationships, and linked pull requests. A pull request shows its linked issues, pull requests that share those issues, and every available layer of its GitHub stack. Results depend on which data and repositories GitHub exposes to the session.
 
 ## Development setup
 

@@ -7,6 +7,13 @@
     max-width: none;
   }
 
+  html[data-repofit-wide-description="issue"]
+    [data-testid="issue-header"]
+    h1[data-component="PH_Title"] {
+    max-width: none;
+    min-width: 0;
+  }
+
   html[data-repofit-wide-description="pull"]
     #diff-comparison-viewer-container
     [data-component="SplitPageLayout.Content"],

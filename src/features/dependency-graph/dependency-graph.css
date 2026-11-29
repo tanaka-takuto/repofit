@@ -1,0 +1,389 @@
+:host {
+  display: block;
+  width: 100%;
+  margin-block: 8px 12px;
+  color: var(--fgColor-default, #1f2328);
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+}
+
+.disclosure {
+  --edge-color: var(--fgColor-muted, #656d76);
+  --blocking-edge-color: var(--fgColor-danger, #d1242f);
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 8px;
+  background: var(--bgColor-default, #fff);
+}
+
+button {
+  width: fit-content;
+  padding: 5px 10px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 6px;
+  background: var(--bgColor-muted, #f6f8fa);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  padding: 8px 12px;
+  border-radius: 7px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.trigger-icon,
+.chevron {
+  flex-shrink: 0;
+  color: var(--fgColor-muted, #59636e);
+}
+
+.chevron {
+  margin-inline-start: auto;
+}
+
+.disclosure[open] > .trigger {
+  border-block-end: 1px solid var(--borderColor-default, #d1d9e0);
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.disclosure[open] .chevron {
+  transform: rotate(90deg);
+}
+
+.loading {
+  color: var(--fgColor-muted, #59636e);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.trigger::-webkit-details-marker {
+  display: none;
+}
+
+button:hover {
+  background: var(--control-bgColor-hover, #eef1f4);
+}
+
+.trigger:hover {
+  background: var(--bgColor-muted, #f6f8fa);
+}
+
+.trigger:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--focus-outlineColor, #0969da);
+  outline-offset: 2px;
+}
+
+.graph-content {
+  padding: 12px;
+}
+
+h3,
+p {
+  margin: 0;
+}
+
+.graph,
+.message {
+  display: grid;
+  gap: 12px;
+}
+
+.graph p {
+  text-align: center;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0 3px;
+  list-style: none;
+  color: var(--fgColor-muted, #59636e);
+  font-size: 0.8rem;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend svg {
+  color: var(--edge-color);
+}
+
+.legend .blocking svg {
+  color: var(--blocking-edge-color);
+}
+
+.graph-scroll {
+  overflow-x: auto;
+  padding: 3px;
+}
+
+.graph-map {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) 16rem minmax(12rem, 1fr);
+  align-items: center;
+  gap: 8.5rem;
+  min-width: 57rem;
+  max-width: 84rem;
+  margin-inline: auto;
+}
+
+.relations {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.graph-map:has(.stack) {
+  grid-template-columns: 16rem max-content 16rem;
+  justify-content: center;
+  width: max-content;
+  min-width: 100%;
+  max-width: none;
+}
+
+.edges {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.edges > path {
+  fill: none;
+  stroke: var(--edge-color);
+  stroke-width: 2;
+}
+
+.edges marker {
+  fill: var(--edge-color);
+}
+
+.edges > path:is([data-relation="blockedBy"], [data-relation="blocking"]) {
+  stroke: var(--blocking-edge-color);
+}
+
+#dependency-blocking-arrow {
+  fill: var(--blocking-edge-color);
+}
+
+.edge-label {
+  fill: var(--edge-color);
+  stroke: var(--bgColor-default, #fff);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.edge-label:is([data-relation="blockedBy"], [data-relation="blocking"]) {
+  fill: var(--blocking-edge-color);
+}
+
+.relations > .nodes {
+  width: min(100%, 24rem);
+}
+
+.upstream > .nodes {
+  justify-self: end;
+}
+
+.stack h3 {
+  margin-block-end: 8px;
+  color: var(--fgColor-muted, #59636e);
+  font-size: 0.85rem;
+}
+
+.nodes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nodes li {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.middle {
+  display: grid;
+  grid-template-columns: auto 16rem auto;
+  align-items: center;
+  row-gap: 20px;
+}
+
+.middle:has(.stack):not(:has(.siblings)) {
+  padding-block-end: 12px;
+}
+
+.standalone,
+.siblings {
+  grid-column: 2;
+}
+
+.stack {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  padding: 10px;
+  border: 1px dashed var(--borderColor-default, #d1d9e0);
+  border-radius: 8px;
+}
+
+.stack h3 {
+  position: sticky;
+  inset-inline-start: 12px;
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.stack-layers {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: start;
+  column-gap: 0;
+}
+
+.stack .nodes {
+  flex-direction: row;
+  gap: 52px;
+}
+
+.stack .nodes:not(:empty) {
+  margin-inline-end: 52px;
+}
+
+.stack .later:not(:empty) {
+  margin-inline: 52px 0;
+}
+
+.stack .nodes li {
+  width: 14rem;
+}
+
+.position {
+  display: block;
+  color: var(--fgColor-muted, #59636e);
+  font-size: 0.8rem;
+}
+
+.node {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-inline-start: 3px solid var(--status-color);
+  border-radius: 6px;
+  background: var(--bgColor-default, #fff);
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.node:hover strong {
+  text-decoration: underline;
+}
+
+.node[aria-current="page"] {
+  border-color: var(--focus-outlineColor, #0969da);
+  border-inline-start-color: var(--status-color);
+  box-shadow: 0 0 0 1px var(--focus-outlineColor, #0969da);
+}
+
+.node-id {
+  flex: none;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: var(--fgColor-muted, #59636e);
+}
+
+.node-id[data-cross-repo] {
+  max-inline-size: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.node > svg {
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin-block-start: 2px;
+  color: var(--status-color);
+}
+
+.node strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chevron {
+    transition: transform 160ms ease-out;
+  }
+
+  .graph-content {
+    animation: disclosure-enter 180ms ease-out;
+  }
+
+  .node,
+  .edges > path,
+  .edge-label,
+  .stack h3,
+  .legend {
+    animation: relationship-enter 200ms ease-out;
+  }
+
+  @keyframes disclosure-enter {
+    from {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+
+  @keyframes relationship-enter {
+    from {
+      opacity: 0.25;
+    }
+  }
+}
