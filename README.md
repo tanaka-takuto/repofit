@@ -9,6 +9,7 @@ RepoFit is a browser extension project for making GitHub easier to read and navi
 - Issue and pull request descriptions automatically use more of the available width in wide browser windows, giving Markdown tables more room.
 - Use the **Copy Markdown link** icon in the issue or pull request header to copy its title and canonical URL.
 - The **Dependencies** panel below the status row shows related issues and pull requests. Select the panel heading to collapse or expand it, or select a card to open that item on GitHub.
+- In a pull request's **Development** issue picker, **From commits** suggests issues referenced by number in commit messages. Check an issue to select it for linking in GitHub's picker.
 - Open the **Milestone** picker on an editable issue or pull request to switch between **List** and **Calendar**. RepoFit remembers your last view. A date with one open milestone assigns it directly. A date with multiple milestones opens the candidate list. The calendar also lists overdue milestones and milestones with no due date. Use **Remove milestone** below the calendar to clear an assignment.
 - On an open pull request, use **Add preset** below **Reviewers** to name a group and select eligible users. Use **Request reviews** on a saved preset to apply it. Presets are stored in the browser for the current GitHub account and repository.
 - Reviewer presets use the signed-in GitHub page and its reviewer picker. They require the **Manage reviewers** control on GitHub's pull request overview.

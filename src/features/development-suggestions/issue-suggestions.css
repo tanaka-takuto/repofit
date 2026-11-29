@@ -1,0 +1,121 @@
+:host {
+  display: block;
+  color: var(--fgColor-default, #1f2328);
+  font: inherit;
+}
+
+section {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  box-sizing: border-box;
+  block-size: 5.75rem;
+  border-block-end: 1px solid var(--borderColor-muted, #d8dee4);
+}
+
+h3,
+p,
+ul {
+  margin: 0;
+}
+
+h3,
+p {
+  color: var(--fgColor-muted, #59636e);
+  font-size: var(--text-body-size-small, 12px);
+}
+
+h3 {
+  padding: 5px 12px;
+  background: var(--bgColor-muted, #f6f8fa);
+  font-weight: 600;
+}
+
+p {
+  padding: 8px 12px;
+}
+
+.results {
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+ul {
+  padding: 4px 8px;
+  list-style: none;
+}
+
+.issue {
+  display: grid;
+  grid-template-columns: 16px 16px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  box-sizing: border-box;
+  min-block-size: 32px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: var(--text-body-size-medium, 14px);
+  line-height: 20px;
+}
+
+.issue:hover,
+.issue:focus-within {
+  background: var(--control-transparent-bgColor-hover, #eef1f4);
+}
+
+.issue:has(:focus-visible) {
+  outline: 2px solid var(--focus-outlineColor, #0969da);
+  outline-offset: -2px;
+}
+
+.check {
+  position: relative;
+  display: grid;
+  place-items: center;
+  block-size: 20px;
+}
+
+.check input {
+  appearance: none;
+  inline-size: 16px;
+  block-size: 16px;
+  margin: 0;
+  border: 1px solid var(--control-borderColor-emphasis, #818b98);
+  border-radius: 4px;
+  background: var(--control-bgColor-rest, #f6f8fa);
+  cursor: inherit;
+}
+
+.check input:checked {
+  border-color: var(--bgColor-accent-emphasis, #0969da);
+  background: var(--bgColor-accent-emphasis, #0969da);
+}
+
+.check svg {
+  position: absolute;
+  visibility: hidden;
+  color: var(--fgColor-onEmphasis, #fff);
+  pointer-events: none;
+}
+
+.check input:checked + svg {
+  visibility: visible;
+}
+
+.state {
+  margin-block-start: 2px;
+  color: var(--status-color);
+}
+
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.number {
+  color: var(--fgColor-muted, #59636e);
+  white-space: nowrap;
+}
