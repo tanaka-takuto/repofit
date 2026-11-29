@@ -1,11 +1,13 @@
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { defineContentScript } from "wxt/utils/define-content-script";
+import copyCss from "../../features/copy-markdown-link/copy-markdown-link.css?inline";
+import { CopyMarkdownLink } from "../../features/copy-markdown-link/CopyMarkdownLink";
 import frameCss from "../../features/page-frame/frame.css?inline";
 import { PageFrame } from "../../features/page-frame/PageFrame";
 import presetsCss from "../../features/reviewer-presets/presets.css?inline";
 import { ReviewerPresets } from "../../features/reviewer-presets/ReviewerPresets";
-import { githubPage, readGithubState } from "../../github/page";
+import { githubPage, githubTabTitle, githubTitleHeader, readGithubState } from "../../github/page";
 import { githubLogin, reviewerSection } from "../../github/reviewers";
 
 function mountShadow(parent: Element, name: string, css: string, after = false) {
@@ -20,19 +22,70 @@ function mountShadow(parent: Element, name: string, css: string, after = false) 
   return { host, root: createRoot(mount) };
 }
 
+function alignCopyWithEdit(host: HTMLElement, edit: HTMLButtonElement) {
+  const copyBounds = host.getBoundingClientRect();
+  const editBounds = edit.getBoundingClientRect();
+  const glyph = edit.querySelector("svg")?.getBoundingClientRect();
+  const target = glyph?.height ? glyph : editBounds;
+  const offset = target.top + target.height / 2 - (copyBounds.top + copyBounds.height / 2);
+  const sameRow =
+    copyBounds.height > 0 &&
+    Math.min(copyBounds.bottom, editBounds.bottom) > Math.max(copyBounds.top, editBounds.top);
+  host.style.setProperty("--copy-offset-y", sameRow ? `${offset}px` : "0px");
+}
+
 export default defineContentScript({
   matches: ["https://github.com/*"],
   main(ctx) {
     let frame: { host: HTMLElement; root: Root } | undefined;
+    let tabTitle: ReturnType<typeof githubTabTitle> | undefined;
+    let copy:
+      | (ReturnType<typeof mountShadow> & {
+          anchor: Element;
+          title: Element;
+          path: string;
+        })
+      | undefined;
     let presets: ReturnType<typeof mountShadow> | undefined;
     let anchor: Element | null = null;
     let presetKey = "";
     let rendered = "";
     let queued = 0;
+    const copyResize = new ResizeObserver(schedule);
 
     function update() {
       queued = 0;
       const page = githubPage(location.pathname);
+      tabTitle = githubTabTitle(page, document.title, tabTitle);
+      if (document.title !== tabTitle.displayed) document.title = tabTitle.displayed;
+      const header = page && githubTitleHeader(page, document);
+      if (
+        copy &&
+        (!header ||
+          header.anchor !== copy.anchor ||
+          header.title !== copy.title ||
+          location.pathname !== copy.path ||
+          !copy.host.isConnected)
+      ) {
+        copyResize.disconnect();
+        copy.root.unmount();
+        copy.host.remove();
+        copy = undefined;
+      }
+      if (page && header && !copy) {
+        copy = {
+          ...mountShadow(header.anchor, "repofit-copy-markdown-link", copyCss, header.after),
+          ...header,
+          path: location.pathname,
+        };
+        if (!header.after) copy.host.dataset.position = "below-title";
+        if (header.edit) {
+          copyResize.observe(copy.host);
+          copyResize.observe(header.edit);
+        }
+        copy.root.render(createElement(CopyMarkdownLink, { page, title: header.title }));
+      }
+      if (copy && header?.edit) alignCopyWithEdit(copy.host, header.edit);
       const state = page && readGithubState(page, document);
       const login = githubLogin();
       const section = page?.kind === "pull" && state === "open" && login ? reviewerSection() : null;
@@ -80,14 +133,20 @@ export default defineContentScript({
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["data-status", "content"],
+      attributeFilter: ["data-status", "content", "aria-label", "aria-labelledby", "title"],
     });
     ctx.addEventListener(window, "wxt:locationchange", schedule);
+    ctx.addEventListener(window, "resize", schedule);
     ctx.onInvalidated(() => {
       observer.disconnect();
+      copyResize.disconnect();
       if (queued) cancelAnimationFrame(queued);
+      if (tabTitle && document.title === tabTitle.displayed && tabTitle.original !== document.title)
+        document.title = tabTitle.original;
       frame?.root.unmount();
       frame?.host.remove();
+      copy?.root.unmount();
+      copy?.host.remove();
       presets?.root.unmount();
       presets?.host.remove();
     });

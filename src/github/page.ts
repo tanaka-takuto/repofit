@@ -19,6 +19,66 @@ export function githubPage(path: string): GithubPage | null {
 
 export type GithubState = "open" | "closed" | "merged" | "draft" | "completed" | "not planned";
 
+type TabTitle = { original: string; displayed: string };
+
+export function githubTabTitle(
+  page: GithubPage | null,
+  current: string,
+  previous?: TabTitle,
+): TabTitle {
+  const original = previous?.displayed === current ? previous.original : current;
+  const prefix = page?.kind === "issue" ? "[Issue] " : page?.kind === "pull" ? "[PR] " : "";
+  const displayed = original && !original.startsWith(prefix) ? prefix + original : original;
+  return { original, displayed };
+}
+
+export function githubTitleHeader(page: GithubPage, root: ParentNode) {
+  const header = root.querySelector(
+    page.kind === "issue"
+      ? '[data-testid="issue-header"], .gh-header'
+      : '[data-telemetry-action="pull_requests.header.region"], .gh-header',
+  );
+  const title = header?.querySelector(
+    page.kind === "issue"
+      ? '[data-testid="issue-title"], h1 .js-issue-title'
+      : 'h1 .js-issue-title, [data-component="TitleArea"] h1 > [data-component="Text"]',
+  );
+  if (!header || !title) return null;
+  const visibleButtons = [...header.querySelectorAll<HTMLButtonElement>("button")].filter(
+    (button) => button.getClientRects().length > 0,
+  );
+  const editTitleLabel = /^Edit (?:(?:issue|pull request) )?title$/i;
+  const edit =
+    visibleButtons.find((button) => {
+      const labelIds = button.getAttribute("aria-labelledby")?.trim().split(/\s+/u) ?? [];
+      const referencedLabel = labelIds
+        .map((id) => button.ownerDocument.getElementById(id)?.textContent?.trim())
+        .join(" ")
+        .trim();
+      return (
+        button.matches('[data-testid="edit-title"]') ||
+        [referencedLabel, button.getAttribute("aria-label"), button.title].some(
+          (label) => label && editTitleLabel.test(label.trim()),
+        )
+      );
+    }) ?? visibleButtons.find((button) => button.textContent?.trim() === "Edit");
+  const action =
+    edit ??
+    visibleButtons.findLast((button) =>
+      button.closest(
+        '[data-component="PH_Actions"], [data-component="PageHeader.ContextAreaActions"], .gh-header-actions',
+      ),
+    );
+  const description = header.querySelector('[data-component="PageHeader.Description"]');
+  const titleArea = title.closest('[data-component="TitleArea"]');
+  return {
+    title,
+    anchor: action ?? description ?? titleArea ?? header,
+    after: Boolean(action),
+    edit,
+  };
+}
+
 export function githubState(kind: GithubPage["kind"], status: string): GithubState | null {
   switch (status.toLowerCase()) {
     case "issueopened":
