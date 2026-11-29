@@ -152,12 +152,10 @@ p {
   min-width: 0;
 }
 
-.graph-map:has(.stack) {
-  grid-template-columns: 16rem max-content 16rem;
-  justify-content: center;
-  width: max-content;
-  min-width: 100%;
-  max-width: none;
+.graph-map:has(.stack):not(:has(.relations .node)) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 16rem) minmax(0, 1fr);
+  gap: 0;
+  min-width: 0;
 }
 
 .edges {
@@ -233,65 +231,19 @@ p {
 
 .middle {
   display: grid;
-  grid-template-columns: auto 16rem auto;
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   row-gap: 20px;
 }
 
-.middle:has(.stack):not(:has(.siblings)) {
-  padding-block-end: 12px;
-}
-
-.standalone,
-.siblings {
-  grid-column: 2;
+.middle:has(.stack) .siblings {
+  margin-inline: 11px;
 }
 
 .stack {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
   padding: 10px;
   border: 1px dashed var(--borderColor-default, #d1d9e0);
   border-radius: 8px;
-}
-
-.stack h3 {
-  position: sticky;
-  inset-inline-start: 12px;
-  grid-column: 1 / -1;
-  justify-self: start;
-}
-
-.stack-layers {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: start;
-  column-gap: 0;
-}
-
-.stack .nodes {
-  flex-direction: row;
-  gap: 52px;
-}
-
-.stack .nodes:not(:empty) {
-  margin-inline-end: 52px;
-}
-
-.stack .later:not(:empty) {
-  margin-inline: 52px 0;
-}
-
-.stack .nodes li {
-  width: 14rem;
-}
-
-.position {
-  display: block;
-  color: var(--fgColor-muted, #59636e);
-  font-size: 0.8rem;
 }
 
 .node {

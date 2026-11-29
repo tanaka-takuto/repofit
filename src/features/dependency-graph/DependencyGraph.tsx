@@ -19,7 +19,7 @@ const labels: Record<Relation, string> = {
   siblings: "Sibling pull request",
 };
 
-const edgeLabels: Record<Relation | "stack", string> = {
+const edgeLabels: Record<Relation, string> = {
   parent: "Sub-issue",
   children: "Sub-issue",
   blockedBy: "Blocking",
@@ -27,10 +27,9 @@ const edgeLabels: Record<Relation | "stack", string> = {
   linkedPulls: "Implemented by",
   linkedIssues: "Implemented by",
   siblings: "Sibling PR",
-  stack: "Stack",
 };
 
-function isBlocking(kind: Relation | "stack") {
+function isBlocking(kind: Relation) {
   return kind === "blockedBy" || kind === "blocking";
 }
 
@@ -76,7 +75,7 @@ function NodeCard({
 
 type Edge = {
   id: string;
-  kind: Relation | "stack";
+  kind: Relation;
   path: string;
   label: string;
   labelX: number;
@@ -85,13 +84,9 @@ type Edge = {
 
 function GraphView({ graph, loading }: { graph: Graph; loading: boolean }) {
   const map = useRef<HTMLDivElement>(null);
-  const centeredStack = useRef(false);
   const [edges, setEdges] = useState<Edge[]>([]);
   const { focus, stack, groups, siblingLinks } = graph;
-  const currentEntry = stack?.entries.findIndex(({ node }) => node.id === focus.id) ?? -1;
-  const currentPosition = currentEntry < 0 ? undefined : stack?.entries[currentEntry]?.position;
-  const before = currentEntry < 0 ? [] : stack?.entries.slice(0, currentEntry);
-  const after = currentEntry < 0 ? stack?.entries : stack?.entries.slice(currentEntry + 1);
+  const hasCurrentLayer = stack?.entries.some(({ node }) => node.id === focus.id);
   const upstream = groups.filter(
     ({ kind }) => kind === "parent" || kind === "blockedBy" || kind === "linkedIssues",
   );
@@ -129,22 +124,8 @@ function GraphView({ graph, loading }: { graph: Graph; loading: boolean }) {
       const to = siblingCards.get(pullId);
       if (from && to) links.push({ kind: "siblings", from, to });
     }
-    const layers = cards.filter((node) => node.closest(".stack"));
-    for (const [index, from] of layers.entries()) {
-      const to = layers[index + 1];
-      if (to) links.push({ kind: "stack", from, to });
-    }
-    const stackFrame = current.closest(".stack");
-    const incoming = links.filter(({ kind, to }) => to === current && kind !== "stack");
+    const incoming = links.filter(({ to }) => to === current);
     const viewport = layout.parentElement;
-    if (stack && viewport && !centeredStack.current) {
-      centeredStack.current = true;
-      const bounds = viewport.getBoundingClientRect();
-      const active = current.getBoundingClientRect();
-      if (active.left < bounds.left || active.right > bounds.right) {
-        viewport.scrollLeft += active.left + (active.width - bounds.width) / 2 - bounds.left;
-      }
-    }
     function measure() {
       if (!layout) return;
       const origin = layout.getBoundingClientRect();
@@ -155,31 +136,16 @@ function GraphView({ graph, loading }: { graph: Graph; loading: boolean }) {
         const x1 = start.right - origin.left;
         const x2 = end.left - origin.left;
         const y1 = start.top + start.height / 2 - origin.top;
-        const entersCurrent = to === current && kind !== "stack";
-        const port = entersCurrent ? ++incomingIndex / (incoming.length + 1) : 0.5;
+        const port = to === current ? ++incomingIndex / (incoming.length + 1) : 0.5;
         const y2 = end.top + end.height * port - origin.top;
         const middle = (x1 + x2) / 2;
-        let path = `M ${x1} ${y1} C ${middle} ${y1}, ${middle} ${y2}, ${x2} ${y2}`;
-        let labelX = middle;
-        let labelY = (y1 + y2) / 2;
-        if (entersCurrent && stackFrame) {
-          const tipX = x2 + end.width * port;
-          const tipY = end.bottom - origin.top;
-          const frame = stackFrame.getBoundingClientRect();
-          const laneY = frame.bottom - origin.top + 8;
-          const entryX = frame.left - origin.left;
-          labelX = (x1 + entryX) / 2;
-          labelY = (y1 + laneY) / 2;
-          path = `M ${x1} ${y1} C ${labelX} ${y1}, ${labelX} ${laneY}, ${entryX} ${laneY}
-            H ${tipX - 8} Q ${tipX} ${laneY}, ${tipX} ${laneY - 8} V ${tipY}`;
-        }
         return {
           id: `${from.dataset.nodeId}:${to.dataset.nodeId}`,
           kind,
-          path,
+          path: `M ${x1} ${y1} C ${middle} ${y1}, ${middle} ${y2}, ${x2} ${y2}`,
           label: label ?? edgeLabels[kind],
-          labelX,
-          labelY,
+          labelX: middle,
+          labelY: (y1 + y2) / 2,
         };
       });
       setEdges(next);
@@ -189,7 +155,7 @@ function GraphView({ graph, loading }: { graph: Graph; loading: boolean }) {
     for (const element of [layout, ...(viewport ? [viewport] : []), ...cards])
       resize.observe(element);
     return () => resize.disconnect();
-  }, [graph, siblingLinks, stack]);
+  }, [graph, siblingLinks]);
 
   function relationCards(items: Graph["groups"], label: string) {
     if (!items.length) return null;
@@ -210,15 +176,6 @@ function GraphView({ graph, loading }: { graph: Graph; loading: boolean }) {
         ))}
       </ul>
     );
-  }
-
-  function stackEntries(entries: NonNullable<Graph["stack"]>["entries"] | undefined) {
-    return entries?.map(({ node, position }) => (
-      <li key={node.id}>
-        <span className="position">Layer {position}</span>
-        <NodeCard node={node} repository={focus.repository} />
-      </li>
-    ));
   }
 
   return (
@@ -275,16 +232,18 @@ function GraphView({ graph, loading }: { graph: Graph; loading: boolean }) {
             {stack ? (
               <section className="stack" aria-label="Pull request stack">
                 <h3>Pull request stack{stack.number === undefined ? "" : ` #${stack.number}`}</h3>
-                <div className="stack-layers">
-                  <ol className="nodes earlier">{stackEntries(before)}</ol>
-                  <div className="focus">
-                    {currentPosition !== undefined && (
-                      <span className="position">Layer {currentPosition}</span>
-                    )}
-                    {card}
-                  </div>
-                  <ol className="nodes later">{stackEntries(after)}</ol>
-                </div>
+                <ol className="nodes">
+                  {!hasCurrentLayer && <li>{card}</li>}
+                  {stack.entries.map(({ node }) => (
+                    <li key={node.id}>
+                      {node.id === focus.id ? (
+                        card
+                      ) : (
+                        <NodeCard node={node} repository={focus.repository} />
+                      )}
+                    </li>
+                  ))}
+                </ol>
               </section>
             ) : (
               <div className="standalone">{card}</div>
