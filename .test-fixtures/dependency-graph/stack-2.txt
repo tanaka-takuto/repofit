@@ -1,0 +1,1 @@
+RepoFit test fixture for stack layer 2, open. Keep this file only on fixture branches.
