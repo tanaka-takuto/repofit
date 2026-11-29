@@ -6,6 +6,7 @@ RepoFit is a browser extension project for making GitHub easier to read and navi
 
 - Issue and pull request pages have a translucent frame based on their GitHub status. The icon in the lower-left corner identifies the page type.
 - Browser tab titles begin with `[Issue]` or `[PR]` on the corresponding GitHub detail pages.
+- Issue and pull request descriptions automatically use more of the available width in wide browser windows, giving Markdown tables more room.
 - Use the **Copy Markdown link** icon in the issue or pull request header to copy its title and canonical URL.
 - On an open pull request, use **Add preset** below **Reviewers** to name a group and select eligible users. Use **Request reviews** on a saved preset to apply it. Presets are stored in the browser for the current GitHub account and repository.
 - Reviewer presets use the signed-in GitHub page and its reviewer picker. They require the **Manage reviewers** control on GitHub's pull request overview.

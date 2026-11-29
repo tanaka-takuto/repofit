@@ -49,6 +49,7 @@ button:focus-visible {
 
 .tooltip {
   position: absolute;
+  display: none;
   z-index: 10;
   inset-block-start: calc(100% + 4px);
   inset-inline-start: 0;
@@ -60,7 +61,6 @@ button:focus-visible {
   font:
     12px/1.5 system-ui,
     sans-serif;
-  visibility: hidden;
   pointer-events: none;
 }
 
@@ -70,7 +70,7 @@ button:focus-visible {
 
 button:is(:hover, :focus-visible) + .tooltip,
 [data-status]:not([data-status="idle"]) .tooltip {
-  visibility: visible;
+  display: block;
 }
 
 .announcement {

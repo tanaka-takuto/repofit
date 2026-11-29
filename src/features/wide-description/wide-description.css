@@ -1,0 +1,20 @@
+@media screen and (min-width: 1600px) {
+  html[data-repofit-wide-description="issue"]
+    [data-testid="issue-artifacts-panel-layout"]
+    [class*="IssueContent__"]
+    [class*="contentContainer__"],
+  html[data-repofit-wide-description="pull"] #diff-comparison-viewer-container {
+    max-width: none;
+  }
+
+  html[data-repofit-wide-description="pull"]
+    #diff-comparison-viewer-container
+    [data-component="SplitPageLayout.Content"],
+  html[data-repofit-wide-description="pull"]
+    #diff-comparison-viewer-container
+    [data-component="SplitPageLayout.Content"]
+    > [class*="prc-PageLayout-Content-"] {
+    max-width: 100%;
+    min-width: 0;
+  }
+}
