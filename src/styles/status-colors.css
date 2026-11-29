@@ -1,0 +1,20 @@
+[data-state] {
+  --status-color: var(--fgColor-muted, #656d76);
+}
+
+[data-state="open"] {
+  --status-color: var(--fgColor-open, #1a7f37);
+}
+
+[data-state="closed"] {
+  --status-color: var(--fgColor-closed, #d1242f);
+}
+
+[data-state="draft"] {
+  --status-color: var(--fgColor-attention, #9a6700);
+}
+
+[data-state="merged"],
+[data-state="completed"] {
+  --status-color: var(--fgColor-done, #8250df);
+}
