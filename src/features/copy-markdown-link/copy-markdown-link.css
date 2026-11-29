@@ -1,0 +1,82 @@
+:host {
+  display: inline-flex;
+  flex: none;
+  vertical-align: middle;
+  margin-inline-start: 4px;
+}
+
+:host([data-position="below-title"]) {
+  display: flex;
+  width: max-content;
+  margin-block-start: 4px;
+  margin-inline-start: 0;
+}
+
+.control {
+  position: relative;
+  translate: 0 var(--copy-offset-y, 0px);
+}
+
+button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fgColor-muted, #59636e);
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--control-bgColor-hover, #eef1f4);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--focus-outlineColor, #0969da);
+  outline-offset: 1px;
+}
+
+[data-status="copied"] button {
+  color: var(--fgColor-success, #1a7f37);
+}
+
+[data-status="failed"] button {
+  color: var(--fgColor-danger, #d1242f);
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 10;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-start: 0;
+  width: max-content;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--bgColor-emphasis, #25292e);
+  color: var(--fgColor-onEmphasis, #fff);
+  font:
+    12px/1.5 system-ui,
+    sans-serif;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+[data-align-end="true"] .tooltip {
+  inset-inline: auto 0;
+}
+
+button:is(:hover, :focus-visible) + .tooltip,
+[data-status]:not([data-status="idle"]) .tooltip {
+  visibility: visible;
+}
+
+.announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

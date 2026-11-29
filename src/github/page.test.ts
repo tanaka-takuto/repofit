@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { githubPage, githubState } from "./page.ts";
+import { githubPage, githubState, githubTabTitle } from "./page.ts";
 
 test("identifies only issue and pull request detail pages, including PR tabs", () => {
   assert.deepEqual(githubPage("/Owner/Repo/pull/42/files"), {
@@ -26,4 +26,27 @@ test("uses the page type and normalizes GitHub badge states", () => {
   assert.equal(githubState("issue", "issueClosedNotPlanned"), "not planned");
   assert.equal(githubState("issue", "pullOpened"), null);
   assert.equal(githubState("pull", ""), null);
+});
+
+test("marks the tab title once and switches the label when navigating", () => {
+  const issue = githubPage("/owner/repo/issues/5");
+  const pull = githubPage("/owner/repo/pull/42/files");
+  const original = "Improve navigation · GitHub";
+  const issueTitle = githubTabTitle(issue, original);
+  assert.equal(issueTitle.displayed, `[Issue] ${original}`);
+  assert.deepEqual(githubTabTitle(issue, issueTitle.displayed, issueTitle), issueTitle);
+  const pullTitle = githubTabTitle(pull, issueTitle.displayed, issueTitle);
+  assert.equal(pullTitle.displayed, `[PR] ${original}`);
+  assert.equal(githubTabTitle(null, pullTitle.displayed, pullTitle).displayed, original);
+});
+
+test("preserves title changes from GitHub and labels that were already present", () => {
+  const issue = githubPage("/owner/repo/issues/5");
+  const oldTitle = githubTabTitle(issue, "Old title");
+  assert.equal(githubTabTitle(issue, "New title", oldTitle).displayed, "[Issue] New title");
+  const nativeTitle = githubTabTitle(issue, "[Issue] Native title");
+  assert.equal(
+    githubTabTitle(null, nativeTitle.displayed, nativeTitle).displayed,
+    "[Issue] Native title",
+  );
 });
