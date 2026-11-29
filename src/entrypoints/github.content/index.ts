@@ -6,6 +6,9 @@ import { CopyMarkdownLink } from "../../features/copy-markdown-link/CopyMarkdown
 import graphCss from "../../features/dependency-graph/dependency-graph.css?inline";
 import { DependencyGraph } from "../../features/dependency-graph/DependencyGraph";
 import { createGraphSession } from "../../features/dependency-graph/session";
+import { developmentIssuePicker } from "../../features/development-suggestions/github-development";
+import suggestionsCss from "../../features/development-suggestions/issue-suggestions.css?inline";
+import { IssueSuggestions } from "../../features/development-suggestions/IssueSuggestions";
 import "../../features/milestone-calendar/milestone-calendar.css";
 import { MilestoneCalendar } from "../../features/milestone-calendar/MilestoneCalendar";
 import { milestoneControl } from "../../features/milestone-calendar/github-milestones";
@@ -55,6 +58,9 @@ export default defineContentScript({
         })
       | undefined;
     let calendar: (ReturnType<typeof mountShadow> & { key: string }) | undefined;
+    let suggestions:
+      | (ReturnType<typeof mountShadow> & { field: HTMLInputElement; pageKey: string })
+      | undefined;
     let presets: ReturnType<typeof mountShadow> | undefined;
     let graph: (ReturnType<typeof mountShadow> & { target: Element; pageKey: string }) | undefined;
     let graphSession: (ReturnType<typeof createGraphSession> & { key: string }) | undefined;
@@ -92,6 +98,32 @@ export default defineContentScript({
           ))
         : null;
       const graphPageKey = page ? `${page.kind}:${page.repository}:${page.number}` : "";
+      const issuePicker = page?.kind === "pull" ? developmentIssuePicker() : null;
+      if (
+        suggestions &&
+        (suggestions.field !== issuePicker?.field ||
+          suggestions.pageKey !== graphPageKey ||
+          !suggestions.host.isConnected)
+      ) {
+        suggestions.root.unmount();
+        suggestions.host.remove();
+        suggestions = undefined;
+      }
+      if (page && issuePicker && !suggestions) {
+        suggestions = {
+          ...mountShadow(
+            issuePicker.anchor,
+            "repofit-issue-suggestions",
+            statusCss + suggestionsCss,
+            true,
+          ),
+          field: issuePicker.field,
+          pageKey: graphPageKey,
+        };
+        suggestions.root.render(
+          createElement(IssueSuggestions, { page, field: issuePicker.field }),
+        );
+      }
       if (
         graph &&
         (graph.target !== graphTarget || graph.pageKey !== graphPageKey || !graph.host.isConnected)
@@ -221,7 +253,14 @@ export default defineContentScript({
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["data-status", "content", "aria-label", "aria-labelledby", "title"],
+      attributeFilter: [
+        "data-status",
+        "content",
+        "aria-label",
+        "aria-labelledby",
+        "aria-expanded",
+        "title",
+      ],
     });
     ctx.addEventListener(window, "wxt:locationchange", schedule);
     ctx.addEventListener(window, "resize", schedule);
@@ -241,6 +280,8 @@ export default defineContentScript({
       graphSession?.stop();
       calendar?.root.unmount();
       calendar?.host.remove();
+      suggestions?.root.unmount();
+      suggestions?.host.remove();
       presets?.root.unmount();
       presets?.host.remove();
     });
