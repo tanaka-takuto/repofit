@@ -299,7 +299,13 @@ export function DependencyGraph({ session }: { session: ReturnType<typeof create
         <ChevronRightIcon className="chevron" size={16} aria-hidden="true" />
       </summary>
       {open && (
-        <div className="graph-content" aria-busy={loading}>
+        <div
+          className="graph-content"
+          role="region"
+          aria-label="Dependency graph"
+          aria-busy={loading}
+          tabIndex={0}
+        >
           {graph && <GraphView graph={graph} loading={loading} />}
           {error && (
             <div className="message">
@@ -309,7 +315,7 @@ export function DependencyGraph({ session }: { session: ReturnType<typeof create
               </button>
             </div>
           )}
-          {loading && !graph && <p>Loading dependencies…</p>}
+          {loading && !graph && <div className="graph-placeholder" aria-hidden="true" />}
         </div>
       )}
     </details>

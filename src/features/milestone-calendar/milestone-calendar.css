@@ -1,0 +1,238 @@
+[data-repofit-milestone-hidden] {
+  display: none !important;
+}
+
+.repofit-milestone-picker {
+  color: var(--fgColor-default, #1f2328);
+  font:
+    13px/1.45 system-ui,
+    sans-serif;
+}
+
+.repofit-milestone-picker button {
+  padding: 4px 7px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 6px;
+  background: var(--bgColor-default, #fff);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.repofit-milestone-picker button:hover:enabled {
+  background: var(--bgColor-muted, #f6f8fa);
+}
+.repofit-milestone-picker button:disabled {
+  color: var(--fgColor-muted, #59636e);
+  cursor: default;
+}
+.repofit-milestone-picker button:focus-visible {
+  outline: 2px solid var(--focus-outlineColor, #0969da);
+  outline-offset: 2px;
+}
+
+.repofit-ms-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 6px 10px;
+  border-block-end: 1px solid var(--borderColor-muted, #d8dee4);
+}
+
+.repofit-ms-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding-inline: 9px;
+  border-color: transparent;
+}
+
+.repofit-ms-tabs button[aria-selected="true"] {
+  background: var(--bgColor-accent-muted, #ddf4ff);
+  color: var(--fgColor-accent, #0969da);
+  font-weight: 600;
+}
+
+.repofit-ms-calendar {
+  box-sizing: border-box;
+  max-height: min(520px, calc(100dvh - 145px));
+  overflow: auto;
+  scrollbar-gutter: stable;
+  padding: 10px;
+}
+
+.repofit-ms-calendar h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.repofit-ms-calendar small {
+  color: var(--fgColor-muted, #59636e);
+}
+
+.repofit-ms-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.repofit-milestone-picker .repofit-ms-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.repofit-ms-option small {
+  flex: none;
+}
+
+.repofit-milestone-picker .repofit-ms-icon {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  padding: 0;
+}
+
+.repofit-ms-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: auto repeat(6, 32px);
+  gap: 2px;
+  margin-top: 6px;
+}
+
+.repofit-ms-weekday {
+  padding-block: 2px;
+  color: var(--fgColor-muted, #59636e);
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.repofit-milestone-picker .repofit-ms-day {
+  box-sizing: border-box;
+  position: relative;
+  display: grid;
+  min-height: 32px;
+  place-items: center;
+  padding: 0;
+}
+
+.repofit-ms-days span.repofit-ms-day {
+  color: var(--fgColor-muted, #59636e);
+}
+.repofit-milestone-picker .repofit-ms-available {
+  border-color: transparent;
+  background: var(--bgColor-accent-muted, #ddf4ff);
+  color: var(--fgColor-accent, #0969da);
+  font-weight: 600;
+}
+.repofit-ms-days [data-outside-month]:not(.repofit-ms-available) {
+  color: var(--fgColor-muted, #59636e);
+  opacity: 0.75;
+}
+
+.repofit-milestone-picker .repofit-ms-day[data-day-mark] {
+  padding-block-end: 8px;
+}
+
+.repofit-ms-day[aria-current="date"] {
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px var(--borderColor-accent-emphasis, #0969da);
+  font-weight: 700;
+}
+
+.repofit-ms-day-mark {
+  position: absolute;
+  inset-block-end: 2px;
+  font-size: 8px;
+  line-height: 1;
+}
+.repofit-ms-day[aria-current="date"] .repofit-ms-day-mark {
+  color: var(--fgColor-accent, #0969da);
+}
+.repofit-milestone-picker button[aria-pressed="true"] {
+  border-color: var(--borderColor-accent-emphasis, #0969da);
+}
+
+.repofit-ms-day-count {
+  position: absolute;
+  inset-block-start: 1px;
+  inset-inline-end: 2px;
+  font-size: 8px;
+  line-height: 1.2;
+}
+
+.repofit-ms-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.repofit-ms-filters button {
+  font-size: 11px;
+}
+
+.repofit-ms-filters button span {
+  display: inline-block;
+  min-inline-size: 3ch;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.repofit-ms-result {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--borderColor-muted, #d8dee4);
+}
+.repofit-ms-candidates {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.repofit-ms-status {
+  display: flex;
+  align-items: safe center;
+  gap: 6px;
+  block-size: 2.5rem;
+  overflow: auto;
+  color: var(--fgColor-muted, #59636e);
+  font-size: 12px;
+}
+.repofit-ms-status p {
+  margin: 0;
+}
+.repofit-ms-status button {
+  flex: none;
+}
+.repofit-ms-error {
+  color: var(--fgColor-danger, #d1242f);
+}
+
+.repofit-ms-current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--borderColor-muted, #d8dee4);
+  font-size: 12px;
+}
+
+.repofit-ms-current span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.repofit-milestone-picker .repofit-ms-current button:enabled {
+  color: var(--fgColor-danger, #d1242f);
+}

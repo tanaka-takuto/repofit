@@ -115,9 +115,18 @@ form > label > input {
   background: var(--bgColor-default, #fff);
 }
 
+.saved-presets,
 .candidates {
-  max-height: 150px;
+  scrollbar-gutter: stable;
   overflow: auto;
+}
+
+.saved-presets {
+  block-size: 6.5rem;
+}
+
+.candidates {
+  block-size: 150px;
 }
 
 .candidate {

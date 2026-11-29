@@ -9,13 +9,14 @@ type Editor = { id: string; name: string; reviewers: string[] };
 
 export function ReviewerPresets({ page, login }: { page: GithubPage; login: string }) {
   const key = `local:reviewerPresets:${login}:${page.repository.toLowerCase()}` as const;
-  const [presets, setPresets] = useState<SavedPreset[]>([]);
+  const [savedPresets, setPresets] = useState<SavedPreset[] | null>(null);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [query, setQuery] = useState("");
   const [candidates, setCandidates] = useState<Reviewer[] | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const pending = useRef<AbortController | null>(null);
+  const presets = savedPresets ?? [];
 
   useEffect(() => {
     let active = true;
@@ -26,7 +27,10 @@ export function ReviewerPresets({ page, login }: { page: GithubPage; login: stri
         if (active) setPresets(value ?? []);
       })
       .catch(() => {
-        if (active) setMessage("Could not load saved presets.");
+        if (active) {
+          setPresets([]);
+          setMessage("Could not load saved presets.");
+        }
       });
     return () => {
       active = false;
@@ -86,64 +90,74 @@ export function ReviewerPresets({ page, login }: { page: GithubPage; login: stri
           </button>
         )}
       </div>
-      {!editor &&
-        presets.map((preset) => (
-          <div className="preset" key={preset.id}>
-            <div className="summary">
-              <strong>{preset.name}</strong>
-              <div className="reviewer-avatars">
-                {preset.reviewers.map((user) => (
-                  <span
-                    className="reviewer-avatar"
-                    key={user}
-                    role="img"
-                    aria-label={`@${user}`}
-                    title={`@${user}`}
-                  >
-                    {user.slice(0, 1).toUpperCase()}
-                    <img
-                      src={`https://github.com/${encodeURIComponent(user)}.png?size=48`}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      onError={(event) => {
-                        event.currentTarget.hidden = true;
-                      }}
-                    />
-                  </span>
-                ))}
+      {!editor && (
+        <div className="saved-presets">
+          {message ? (
+            <p role="status">{message}</p>
+          ) : savedPresets === null ? (
+            <p role="status">Loading presets…</p>
+          ) : !presets.length ? (
+            <p>No saved presets.</p>
+          ) : null}
+          {presets.map((preset) => (
+            <div className="preset" key={preset.id}>
+              <div className="summary">
+                <strong>{preset.name}</strong>
+                <div className="reviewer-avatars">
+                  {preset.reviewers.map((user) => (
+                    <span
+                      className="reviewer-avatar"
+                      key={user}
+                      role="img"
+                      aria-label={`@${user}`}
+                      title={`@${user}`}
+                    >
+                      {user.slice(0, 1).toUpperCase()}
+                      <img
+                        src={`https://github.com/${encodeURIComponent(user)}.png?size=48`}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        onError={(event) => {
+                          event.currentTarget.hidden = true;
+                        }}
+                      />
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div className="actions">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => openEditor(preset)}
+                  aria-label={`Edit ${preset.name}`}
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={busy}
+                  onClick={(event) => {
+                    if (!event.nativeEvent.isTrusted) return;
+                    void run(async (signal) => {
+                      const count = await requestReviewers(page, login, preset.reviewers, signal);
+                      if (!signal.aborted)
+                        setMessage(
+                          count
+                            ? `GitHub selected ${count} new reviewer(s). See Reviewers for the current status.`
+                            : "These reviewers are already selected.",
+                        );
+                    });
+                  }}
+                >
+                  Request reviews
+                </button>
               </div>
             </div>
-            <div className="actions">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => openEditor(preset)}
-                aria-label={`Edit ${preset.name}`}
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                className="primary"
-                disabled={busy}
-                onClick={(event) => {
-                  if (!event.nativeEvent.isTrusted) return;
-                  void run(async (signal) => {
-                    const count = await requestReviewers(page, login, preset.reviewers, signal);
-                    if (!signal.aborted)
-                      setMessage(
-                        count
-                          ? `GitHub selected ${count} new reviewer(s). See Reviewers for the current status.`
-                          : "These reviewers are already selected.",
-                      );
-                  });
-                }}
-              >
-                Request reviews
-              </button>
-            </div>
-          </div>
-        ))}
+          ))}
+        </div>
+      )}
       {editor && (
         <form
           onKeyDown={(event) => event.stopPropagation()}
@@ -177,7 +191,8 @@ export function ReviewerPresets({ page, login }: { page: GithubPage; login: stri
             {editor.reviewers.length > 0 && ` · ${editor.reviewers.join(", ")}`}
           </small>
           <div className="candidates">
-            {busy && !candidates && <p>Loading reviewers…</p>}
+            {message && <p role="status">{message}</p>}
+            {busy && !candidates && <p role="status">Loading reviewers…</p>}
             {visible?.length === 0 && <p>No matching reviewers.</p>}
             {visible?.map(({ login: user, name }) => (
               <label className="candidate" key={user}>
@@ -224,7 +239,6 @@ export function ReviewerPresets({ page, login }: { page: GithubPage; login: stri
           </div>
         </form>
       )}
-      {message && <p role="status">{message}</p>}
     </section>
   );
 }

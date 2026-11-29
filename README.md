@@ -9,6 +9,7 @@ RepoFit is a browser extension project for making GitHub easier to read and navi
 - Issue and pull request descriptions automatically use more of the available width in wide browser windows, giving Markdown tables more room.
 - Use the **Copy Markdown link** icon in the issue or pull request header to copy its title and canonical URL.
 - The **Dependencies** panel below the status row shows related issues and pull requests. Select the panel heading to collapse or expand it, or select a card to open that item on GitHub.
+- Open the **Milestone** picker on an editable issue or pull request to switch between **List** and **Calendar**. RepoFit remembers your last view. A date with one open milestone assigns it directly. A date with multiple milestones opens the candidate list. The calendar also lists overdue milestones and milestones with no due date. Use **Remove milestone** below the calendar to clear an assignment.
 - On an open pull request, use **Add preset** below **Reviewers** to name a group and select eligible users. Use **Request reviews** on a saved preset to apply it. Presets are stored in the browser for the current GitHub account and repository.
 - Reviewer presets use the signed-in GitHub page and its reviewer picker. They require the **Manage reviewers** control on GitHub's pull request overview.
 
@@ -26,6 +27,8 @@ npm run setup
 `npm run setup` enables the repository's Git hooks for the clone. Use `npm run check` for Oxfmt formatting, Oxlint linting, and tests. Use `npm run format` to apply formatting fixes.
 
 Run `npm run dev` for WXT development. To try a production build, run `npm run build`, open `chrome://extensions`, and use **Load unpacked** with `.output/chrome-mv3`.
+
+Keep asynchronous UI stable. Render the controls and reserve the result area's space before fetching. Show loading, results, empty states, and errors in that space, and scroll long results within it so surrounding GitHub content and controls stay in place.
 
 ## Git and pull requests
 
