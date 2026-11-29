@@ -1,0 +1,137 @@
+:host {
+  display: block;
+  margin-block: 8px 16px;
+}
+
+.presets {
+  color: var(--fgColor-default, #1f2328);
+  background: var(--bgColor-default, #fff);
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 8px;
+  padding: 10px;
+  font:
+    13px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+
+.heading,
+.preset,
+.actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.preset {
+  border-top: 1px solid var(--borderColor-muted, #d1d9e0);
+  margin-top: 8px;
+  padding-top: 8px;
+}
+
+.summary {
+  overflow-wrap: anywhere;
+}
+
+.reviewer-avatars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.reviewer-avatar {
+  position: relative;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--bgColor-muted, #f6f8fa);
+  color: var(--fgColor-muted, #59636e);
+  font-weight: 600;
+}
+
+.reviewer-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 6px;
+  padding: 4px 8px;
+  background: var(--bgColor-muted, #f6f8fa);
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(0.93);
+}
+
+button:disabled {
+  opacity: 0.53;
+  cursor: default;
+}
+
+.primary {
+  background: var(--button-primary-bgColor-rest, #1f883d);
+  color: var(--button-primary-fgColor-rest, #fff);
+}
+
+form,
+form > label {
+  display: grid;
+  gap: 6px;
+}
+
+form {
+  margin-top: 10px;
+}
+
+form > label > input {
+  min-width: 0;
+  padding: 5px 7px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 6px;
+  background: var(--bgColor-default, #fff);
+}
+
+.candidates {
+  max-height: 150px;
+  overflow: auto;
+}
+
+.candidate {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 2px;
+}
+
+small {
+  display: block;
+  color: var(--fgColor-muted, #59636e);
+}
+
+p {
+  margin: 8px 0 0;
+}
