@@ -1,0 +1,1 @@
+RepoFit test fixture for stack layer 1, merged into the fixture base. Keep this file only on fixture branches.
