@@ -7,6 +7,7 @@ import frameCss from "../../features/page-frame/frame.css?inline";
 import { PageFrame } from "../../features/page-frame/PageFrame";
 import presetsCss from "../../features/reviewer-presets/presets.css?inline";
 import { ReviewerPresets } from "../../features/reviewer-presets/ReviewerPresets";
+import "../../features/wide-description/wide-description.css";
 import { githubPage, githubTabTitle, githubTitleHeader, readGithubState } from "../../github/page";
 import { githubLogin, reviewerSection } from "../../github/reviewers";
 
@@ -55,7 +56,14 @@ export default defineContentScript({
 
     function update() {
       queued = 0;
-      const page = githubPage(location.pathname);
+      const { pathname } = location;
+      const page = githubPage(pathname);
+      const pullTab = pathname.split("/")[5];
+      if (page && (page.kind === "issue" || !pullTab || pullTab === "conversation")) {
+        document.documentElement.dataset.repofitWideDescription = page.kind;
+      } else {
+        delete document.documentElement.dataset.repofitWideDescription;
+      }
       tabTitle = githubTabTitle(page, document.title, tabTitle);
       if (document.title !== tabTitle.displayed) document.title = tabTitle.displayed;
       const header = page && githubTitleHeader(page, document);
@@ -141,6 +149,7 @@ export default defineContentScript({
       observer.disconnect();
       copyResize.disconnect();
       if (queued) cancelAnimationFrame(queued);
+      delete document.documentElement.dataset.repofitWideDescription;
       if (tabTitle && document.title === tabTitle.displayed && tabTitle.original !== document.title)
         document.title = tabTitle.original;
       frame?.root.unmount();
