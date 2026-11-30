@@ -111,14 +111,31 @@ export function discussionResponses() {
   ]);
 }
 
-export async function openDiscussionGraph(page, path) {
+export async function openDiscussionGraph(page, path, { checkEntrance = false } = {}) {
   await openGithubPage(page, path);
+  if (checkEntrance) {
+    await page.waitForFunction(
+      () => {
+        const map = document
+          .querySelector("repofit-dependency-graph")
+          ?.shadowRoot?.querySelector('.graph-map[data-animating="entrance"]');
+        const current = map?.querySelector('[aria-current="page"]');
+        return (
+          Number(current?.style.opacity) > 0 &&
+          [...map.querySelectorAll(".node:not([aria-current])")].some(
+            (card) => card.style.opacity === "0",
+          )
+        );
+      },
+      undefined,
+      { timeout: 3000 },
+    );
+  }
   await page.locator("repofit-page-frame").getByRole("img").waitFor();
   await page.getByRole("button", { name: "Copy Markdown link" }).waitFor();
-  const graph = page
-    .getByRole("region", { name: "Dependency graph" })
-    .and(page.locator('[aria-busy="false"]'));
-  await graph.waitFor();
+  const graph = page.getByRole("region", { name: "Dependency graph" });
+  await graph.and(page.locator('[aria-busy="false"]')).waitFor();
+  await graph.locator(".graph-map[data-animating]").waitFor({ state: "hidden" });
   assert.equal(await graph.getByRole("alert").count(), 0, `Could not render graph for ${path}`);
   return graph;
 }
@@ -128,7 +145,7 @@ export async function captureDiscussion(page, output) {
     [issuePath, "issue", "Issue · completed", 38],
     [pullPath, "pull-request", "Pull request · merged", 37],
   ]) {
-    const graph = await openDiscussionGraph(page, path);
+    const graph = await openDiscussionGraph(page, path, { checkEntrance: path === issuePath });
     const badge = page.locator("repofit-page-frame").getByRole("img");
     assert.equal(await badge.getAttribute("aria-label"), frame);
     await graph.getByText("#" + linkedNumber, { exact: true }).waitFor();
@@ -177,6 +194,7 @@ async function captureReferences(page, output) {
   const timeline = "https://api.github.com/repos" + issuePath + "/timeline?per_page=100";
   let calls = 0;
   let publicRepository = true;
+  const { promise: timelineGate, resolve: releaseTimeline } = Promise.withResolvers();
   await page.route(github + issuePath, (route) => {
     const response = discussionResponses().get(issuePath);
     return route.fulfill({
@@ -196,8 +214,9 @@ async function captureReferences(page, output) {
       }),
     }),
   );
-  await page.route(timeline, (route) => {
+  await page.route(timeline, async (route) => {
     calls++;
+    await timelineGate;
     return route.fulfill({
       headers: { "access-control-allow-origin": "*" },
       json: [pull, related].map((item) => ({
@@ -213,18 +232,49 @@ async function captureReferences(page, output) {
   const hideClosed = graph.getByRole("checkbox", { name: "Hide closed" });
   const merged = graph.locator('a[href$="/pull/38"]');
   const reference = graph.locator('a[data-edge-relation="references"][href$="/pull/39"]');
+  const transitioning = graph.locator(".graph-map[data-animating]");
   assert.ok(!(await toggle.isChecked()));
   assert.ok(!(await hideClosed.isChecked()));
   await merged.waitFor();
   assert.equal(calls, 0);
   assert.equal(await reference.count(), 0);
   await toggle.check();
-  await reference.waitFor();
+  try {
+    await reference.waitFor();
+    assert.equal(await graph.getAttribute("aria-busy"), "true");
+    await page.locator("repofit-dependency-graph .loading-spinner").waitFor();
+  } finally {
+    releaseTimeline();
+  }
+  await graph.and(page.locator('[aria-busy="false"]')).waitFor();
+  await transitioning.waitFor({ state: "hidden" });
   await graph.locator('text[data-relation="references"]').waitFor();
   assert.equal(calls, 1);
   assert.equal(await merged.count(), 1);
+  const legend = graph.getByRole("list", { name: "Arrow legend" });
+  assert.ok((await legend.boundingBox()).y < (await graph.locator(".graph-map").boundingBox()).y);
+  await page.setViewportSize({ width: 390, height: 400 });
+  assert.ok(
+    await graph.evaluate((panel) => {
+      const map = panel.querySelector(".graph-map");
+      return (
+        panel.scrollHeight === panel.clientHeight &&
+        panel.scrollWidth === panel.clientWidth &&
+        map.getBoundingClientRect().right <= panel.getBoundingClientRect().right
+      );
+    }),
+    "A narrow graph must fit without scrolling inside the panel",
+  );
+  await page.setViewportSize({ width: 390, height: 680 });
+  await graph.screenshot({
+    path: join(output, "issue-references-narrow.png"),
+    animations: "disabled",
+  });
+  await page.setViewportSize({ width: 1140, height: 900 });
   await graph.screenshot({ path: join(output, "issue-references.png"), animations: "disabled" });
   await hideClosed.check();
+  await transitioning.waitFor({ timeout: 1500 });
+  assert.equal(await graph.locator(".graph-exit a").count(), 0);
   await merged.waitFor({ state: "hidden" });
   await graph.locator('path[data-relation="linkedPulls"]').waitFor({ state: "hidden" });
   await graph.locator('a[aria-current="page"][href$="/issues/37"]').waitFor();
@@ -232,8 +282,15 @@ async function captureReferences(page, output) {
   await hideClosed.uncheck();
   await merged.waitFor();
   await graph.locator('path[data-relation="linkedPulls"]').waitFor();
+  await transitioning.waitFor({ state: "hidden" });
   await toggle.uncheck();
   await reference.waitFor({ state: "hidden" });
+  await transitioning.waitFor({ state: "hidden" });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await hideClosed.check();
+  await merged.waitFor({ state: "hidden" });
+  assert.equal(await transitioning.count(), 0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
 
   publicRepository = false;
   await openDiscussionGraph(page, issuePath);
@@ -241,6 +298,30 @@ async function captureReferences(page, output) {
   await reference.waitFor();
   await graph.getByRole("status").filter({ hasText: "Some references may be missing" }).waitFor();
   assert.equal(calls, 1, "Private repositories must use the GitHub web session");
+
+  await page.route(github + pullPath, (route) => {
+    const response = discussionResponses().get(pullPath);
+    return route.fulfill({
+      ...response,
+      body: response.body.replace(
+        "<main>",
+        `<main><div id="diff-comparison-viewer-container">
+          <section aria-labelledby="description-title">
+            <h2 id="description-title">Description</h2>
+            <div class="markdown-body safe-html-box__fixture"><a href="${related.url}">Follow-up</a></div>
+          </section>
+        </div>`,
+      ),
+    });
+  });
+  await page.route(github + pullPath + "/page_data/stacks", (route) =>
+    route.fulfill({ json: { stack: null } }),
+  );
+  const pullGraph = await openDiscussionGraph(page, pullPath);
+  await pullGraph.getByRole("checkbox", { name: "Show references" }).check();
+  await pullGraph
+    .locator(`a[data-edge-relation="references"][href="${github + related.url}"]`)
+    .waitFor();
 }
 
 async function captureStack(page, output) {

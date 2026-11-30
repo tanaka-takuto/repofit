@@ -37,6 +37,7 @@ function pageReferences(root: DocumentFragment, current: GithubPage) {
       '[data-testid="issue-body-viewer"] .markdown-body a[href], ' +
         '[data-testid="issue-viewer-comments-container"] .markdown-body a[href], ' +
         ".js-comment-body.markdown-body a[href], " +
+        "#diff-comparison-viewer-container .markdown-body a[href], " +
         '.js-timeline-item[data-gid^="CRE_"] [id^="ref-"] a[data-hovercard-type]',
     ),
   ].map(
@@ -96,12 +97,15 @@ type TimelineEvent = {
   };
 };
 
-async function publicIncoming(page: GithubPage, signal: AbortSignal) {
+async function publicIncoming(
+  page: GithubPage,
+  signal: AbortSignal,
+  onPage: (nodes: GraphNode[]) => void,
+) {
   const githubPath = pathFor({ ...page, kind: "issue" });
   const pathname = "/repos" + githubPath + "/timeline";
   let next: URL | null = new URL(pathname + "?per_page=100", api);
   const visited = new Set<string>();
-  const nodes: GraphNode[] = [];
   while (next) {
     if (next.origin !== api || next.pathname !== pathname || visited.has(next.href)) {
       throw new Error("GitHub returned an invalid reference page.");
@@ -115,6 +119,7 @@ async function publicIncoming(page: GithubPage, signal: AbortSignal) {
     if (!response.ok) throw new Error("GitHub could not load the public references.");
     const timeline: TimelineEvent[] = await response.json();
     if (!Array.isArray(timeline)) throw new Error("GitHub did not return the public timeline.");
+    const nodes: GraphNode[] = [];
     for (const item of timeline) {
       const source = item.source?.issue;
       if (item.event !== "cross-referenced" || !source?.html_url) continue;
@@ -133,13 +138,17 @@ async function publicIncoming(page: GithubPage, signal: AbortSignal) {
       );
       if (node) nodes.push(node);
     }
+    onPage(nodes);
     const link = response.headers.get("Link")?.match(/<([^>]+)>;\s*rel="next"/u)?.[1];
     next = link ? new URL(link, next) : null;
   }
-  return nodes;
 }
 
-export async function loadReferences(page: GithubPage, signal: AbortSignal) {
+export async function loadReferences(
+  page: GithubPage,
+  signal: AbortSignal,
+  onProgress: (nodes: GraphNode[]) => void,
+) {
   const response = await fetch(new URL(pathFor(page), github), {
     credentials: "same-origin",
     redirect: "error",
@@ -153,18 +162,7 @@ export async function loadReferences(page: GithubPage, signal: AbortSignal) {
     'meta[name="octolytics-dimension-repository_public"][content="true"]',
   );
   let partial = incomplete || !isPublic;
-  const incoming = isPublic
-    ? await publicIncoming(page, AbortSignal.any([signal, AbortSignal.timeout(15_000)])).catch(
-        () => {
-          partial = true;
-          return [];
-        },
-      )
-    : [];
-  const seen = new Set([
-    pathFor(page).toLowerCase(),
-    ...incoming.map(({ url }) => new URL(url).pathname.toLowerCase()),
-  ]);
+  const seen = new Set([pathFor(page).toLowerCase()]);
   const targets = links.flatMap((href) => {
     const target = referencePage(href);
     if (!target) return [];
@@ -173,21 +171,39 @@ export async function loadReferences(page: GithubPage, signal: AbortSignal) {
     seen.add(key);
     return [target];
   });
-  const nodes = [...incoming];
+  const incoming = new Map<string, GraphNode>();
+  const outgoing: GraphNode[] = [];
+  const snapshot = () => [
+    ...incoming.values(),
+    ...outgoing.filter((node) => !incoming.has(node.id)),
+  ];
+  const publish = () => {
+    if (!signal.aborted) onProgress(snapshot());
+  };
+  const timeline = isPublic
+    ? publicIncoming(page, AbortSignal.any([signal, AbortSignal.timeout(15_000)]), (nodes) => {
+        for (const node of nodes) incoming.set(node.id, node);
+        if (nodes.length) publish();
+      }).catch(() => {
+        partial = true;
+      })
+    : undefined;
   const read = githubSessionRead(signal);
   for (let offset = 0; offset < targets.length; offset += 6) {
     signal.throwIfAborted();
-    const batch = await Promise.all(
-      targets.slice(offset, offset + 6).map(async (target) => {
+    await Promise.all(
+      targets.slice(offset, offset + 6).map(async (target, index) => {
+        if (incoming.has((github + pathFor(target)).toLowerCase())) return;
         try {
-          return (await loadGraphNode(target, read)).focus;
+          outgoing[offset + index] = (await loadGraphNode(target, read)).focus;
+          publish();
         } catch {
           partial = true;
-          return null;
         }
       }),
     );
-    for (const node of batch) if (node) nodes.push(node);
   }
-  return { nodes, partial };
+  await timeline;
+  signal.throwIfAborted();
+  return { partial };
 }
