@@ -15,6 +15,12 @@ Before submitting a change, run `npm run check` to check formatting, lint, type-
 
 For interfaces that fetch data, reserve space for the result before fetching. Keep loading, empty, and error states in that space, and let long results scroll within it.
 
+## Extension versions
+
+Chrome shows `0.1.N`, where `N` counts the commits along the first-parent history of the revision being built. Every merge or direct commit to `main` advances the number automatically. CI checks the version that WXT wrote to the Chrome manifest and rejects builds whose version is equal to or lower than the base revision's.
+
+Build from a full Git clone. If you used a shallow clone, run `git fetch --unshallow` once. When updating a local installation, pull the latest `main`, run `npm ci` and `npm run build`, then reload RepoFit on `chrome://extensions`. Rebuilding the same commit keeps the same number, including when you have uncommitted edits. Branches with the same first-parent commit count can share a number.
+
 ## Send a pull request
 
 1. Create or find an Issue and use a branch such as `'issue/#123-extension-action'`. Quote branch names containing `#`.
