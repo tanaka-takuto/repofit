@@ -225,18 +225,25 @@ export async function loadDependencyGraph(
   ];
   const groups = new Map<Relation, Map<string, GraphNode>>();
   const siblingPullIds = new Map<string, string[]>();
-  const snapshot = (): DependencyGraph => ({
-    focus,
-    groups: relationOrder.flatMap((kind) => {
-      const members = groups.get(kind);
-      return members?.size ? [{ kind, nodes: [...members.values()] }] : [];
-    }),
-    siblingLinks: [...siblingPullIds].flatMap(([issueId, pulls]) =>
-      pulls.map((pullId) => ({ issueId, pullId })),
-    ),
-    stack,
-    incomplete,
-  });
+  const snapshot = (): DependencyGraph => {
+    const stackIds = new Set(stack?.entries.map(({ node }) => node.id));
+    return {
+      focus,
+      groups: relationOrder.flatMap((kind) => {
+        const members = groups.get(kind);
+        if (!members?.size) return [];
+        const nodes = [...members.values()].filter(
+          (node) => kind !== "siblings" || !stackIds.has(node.id),
+        );
+        return nodes.length ? [{ kind, nodes }] : [];
+      }),
+      siblingLinks: [...siblingPullIds].flatMap(([issueId, pulls]) =>
+        pulls.map((pullId) => ({ issueId, pullId })),
+      ),
+      stack,
+      incomplete,
+    };
+  };
   const publish = () => onProgress?.(snapshot());
   publish();
   async function available<T>(work: () => Promise<T>): Promise<T | undefined> {
