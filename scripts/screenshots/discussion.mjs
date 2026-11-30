@@ -22,6 +22,9 @@ function html(item, label, status, payload) {
   h1 { margin: 10px 0; font-size: 24px; }
   p { color: #59636e; }
   .gh-header-meta { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+  .timeline-comment-header { display: flex; align-items: center; justify-content: space-between; }
+  .timeline-comment-actions { display: flex; align-items: center; }
+  .timeline-comment-actions summary { display: grid; place-items: center; width: 24px; height: 32px; }
   article { margin-top: 20px; border: 1px solid #d1d9e0; padding: 16px; border-radius: 8px; }
 </style>
 <main>
@@ -34,7 +37,7 @@ function html(item, label, status, payload) {
   </header>
   ${item === pull ? '<nav aria-label="Pull request navigation">Conversation</nav>' : ""}
   <article>Save frequently used files and folders in the Code tab.</article>
-  ${item === pull ? '<article id="issuecomment-1"><header class="timeline-comment-header"><div class="timeline-comment-actions"></div> Reviewer</header><p>The description remains visible after reopening the menu.</p></article>' : ""}
+  ${item === pull ? '<article id="issuecomment-1"><header class="timeline-comment-header">Reviewer<div class="timeline-comment-actions"><details><summary data-dd-action-name="comment.open_menu" aria-label="Comment options">…</summary><details-menu></details-menu></details></div></header><p>The description remains visible after reopening the menu.</p></article>' : ""}
   <script type="application/json" data-target="react-app.embeddedData">${JSON.stringify({ payload })}</script>
 </main></html>`;
 }
@@ -107,9 +110,10 @@ export async function captureDiscussion(page, output) {
     await graph.getByText("#" + linkedNumber, { exact: true }).waitFor();
     assert.equal(await graph.getByRole("status").count(), 0);
     if (path === pullPath) {
-      await page.setViewportSize({ width: 900, height: 640 });
+      await page.setViewportSize({ width: 900, height: 720 });
       await page.getByRole("button", { name: "Copy all comments", exact: true }).waitFor();
       await page.getByRole("button", { name: "Copy unresolved comments", exact: true }).waitFor();
+      await page.getByRole("button", { name: "Copy comment as Markdown", exact: true }).waitFor();
     }
     await page.screenshot({ path: join(output, image + ".png"), animations: "disabled" });
   }

@@ -1,3 +1,4 @@
+import copyIconCss from "../copy-markdown-link/copy-markdown-link.css?inline";
 import { commentAnchor, loadCommentMarkdown } from "./comments";
 import type { GithubPage } from "../../github/page";
 import { githubLogin } from "../../github/reviewers";
@@ -14,47 +15,37 @@ const controlsCss = `
   button:hover { background: var(--control-transparent-bgColor-hover, #eef1f4); }
   button:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: 2px; }
   button[aria-disabled="true"] { cursor: wait; opacity: .65; }
-  :host([data-single]) { display: inline-flex; align-items: center; min-width: 0; margin: 0 4px; }
-  :host([hidden]) { display: none; }
-  :host([data-single]) button { background: transparent; border-color: transparent; }
-  :host([data-single]) button:hover { background: var(--control-transparent-bgColor-hover, #eef1f4); }
   [role="status"] { font: 12px/1.5 system-ui, sans-serif; color: var(--fgColor-muted, #59636e); }
-  :host([data-single]) [role="status"] { max-inline-size: min(12rem, 38vw); overflow-wrap: anywhere; }
   [role="status"]:empty { display: none; }
+`;
+
+// Primer's 16px paths, matching the page-title copy control.
+const copyPath =
+  "M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z";
+const checkPath =
+  "M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z";
+
+const commentIconCss = `
+  :host { margin: 0 2px; align-self: center; }
+  .tooltip { max-inline-size: min(15rem, 70vw); overflow-wrap: anywhere; }
+  button[aria-disabled="true"] { cursor: wait; opacity: .65; }
 `;
 
 type Target = {
   anchor: Element;
   side: "after" | "before" | "inside";
-  menu?: Element;
-  trigger?: HTMLElement;
 };
-type Mounted = { host: HTMLElement; anchor: Element; menuItem?: HTMLButtonElement };
-
-function individualTarget(element: Element): Target {
-  const anchor =
-    element.querySelector(".timeline-comment-actions, [class*='commentHeader__']") ?? element;
-  const trigger = anchor.querySelector<HTMLElement>(
-    'summary[data-dd-action-name="comment.open_menu"]',
-  );
-  const menu = trigger?.parentElement?.querySelector(":scope > details-menu");
-  return { anchor, side: "inside", menu: menu ?? undefined, trigger: trigger ?? undefined };
-}
+type Mounted = { host: HTMLElement; anchor: Element };
 
 export function createCommentCopyControls() {
   let scope = "";
   let pending: AbortController | undefined;
   const mounted = new Map<string, Mounted>();
 
-  function clear(entry: Mounted) {
-    entry.host.remove();
-    entry.menuItem?.remove();
-  }
-
   function reset() {
     pending?.abort();
     pending = undefined;
-    for (const entry of mounted.values()) clear(entry);
+    for (const entry of mounted.values()) entry.host.remove();
     mounted.clear();
   }
 
@@ -73,9 +64,10 @@ export function createCommentCopyControls() {
     for (const element of document.querySelectorAll(commentSelector)) {
       if (!commentAnchor.test(element.id) || targets.has(element.id) || !element.childElementCount)
         continue;
-      const target = individualTarget(element);
-      if (!target.anchor.getClientRects().length) continue;
-      targets.set(element.id, target);
+      const anchor =
+        element.querySelector(".timeline-comment-actions, [class*='commentHeader__']") ?? element;
+      if (!anchor.getClientRects().length) continue;
+      targets.set(element.id, { anchor, side: "inside" });
       firstComment ??= element.closest(".js-timeline-item, article") ?? element;
     }
     const path = pathname.toLowerCase().replace(/\/$/u, "");
@@ -94,28 +86,23 @@ export function createCommentCopyControls() {
           : target?.side === "before"
             ? entry.host.nextElementSibling === target.anchor
             : entry.host.parentElement === target?.anchor;
-      if (
-        !entry.host.isConnected ||
-        target?.anchor !== entry.anchor ||
-        !adjacent ||
-        entry.menuItem?.parentElement !== target?.menu
-      ) {
-        clear(entry);
+      if (!entry.host.isConnected || target?.anchor !== entry.anchor || !adjacent) {
+        entry.host.remove();
         mounted.delete(selection);
       }
     }
 
     for (const [selection, target] of targets) {
       if (mounted.has(selection)) continue;
-      const { anchor, menu, trigger } = target;
+      const { anchor } = target;
+      const single = selection !== "all";
       const host = document.createElement("repofit-copy-comments");
-      if (selection !== "all") host.dataset.single = "";
-      host.hidden = !!menu;
+      if (single) host.dataset.single = "";
       const shadow = host.attachShadow({ mode: "open" });
       const style = document.createElement("style");
-      style.textContent = controlsCss;
+      style.textContent = single ? copyIconCss + commentIconCss : controlsCss;
       const row = document.createElement("div");
-      row.className = "controls";
+      row.className = single ? "control" : "controls";
       const status = document.createElement("span");
       status.setAttribute("role", "status");
       const options: [string, string, string][] =
@@ -124,34 +111,54 @@ export function createCommentCopyControls() {
               ["Copy all comments", "all", "All comments copied."],
               ["Copy unresolved comments", "unresolved", "Unresolved comments copied."],
             ]
-          : [[menu ? "Copy Markdown with link" : "Copy Markdown", selection, "Comment copied."]];
-      let menuItem: HTMLButtonElement | undefined;
+          : [["Copy comment as Markdown", selection, "Comment copied."]];
       for (const [label, filter, success] of options) {
         const button = document.createElement("button");
         button.type = "button";
-        button.textContent = label;
-        if (menu) {
-          button.className = "dropdown-item btn-link";
-          button.style.whiteSpace = "normal";
-          button.setAttribute("role", "menuitem");
-          menu.append(button);
-          menuItem = button;
+        const tooltip = document.createElement("span");
+        const iconPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        let resetFeedback: number | undefined;
+        if (single) {
+          button.setAttribute("aria-label", label);
+          const icon = document.createElementNS(iconPath.namespaceURI, "svg");
+          icon.setAttribute("width", "16");
+          icon.setAttribute("height", "16");
+          icon.setAttribute("viewBox", "0 0 16 16");
+          icon.setAttribute("fill", "currentColor");
+          icon.setAttribute("aria-hidden", "true");
+          iconPath.setAttribute("d", copyPath);
+          icon.append(iconPath);
+          button.append(icon);
+          tooltip.className = "tooltip";
+          tooltip.textContent = label;
+          tooltip.setAttribute("aria-hidden", "true");
+          status.className = "announcement";
+          row.dataset.status = "idle";
+          function alignTooltip() {
+            const { left, right } = button.getBoundingClientRect();
+            row.dataset.alignEnd = String(left > window.innerWidth - right);
+          }
+          button.addEventListener("focus", alignTooltip);
+          button.addEventListener("pointerenter", alignTooltip);
+          row.append(button, tooltip);
         } else {
-          if (selection !== "all") button.title = "Copy comment as Markdown with its link";
+          button.textContent = label;
           row.append(button);
+        }
+        function feedback(state: "idle" | "copying" | "copied" | "failed", message: string) {
+          status.textContent = message;
+          if (!single) return;
+          row.dataset.status = state;
+          iconPath.setAttribute("d", state === "copied" ? checkPath : copyPath);
+          tooltip.textContent = message || label;
         }
         async function copy(event: Event) {
           if (!event.isTrusted || pending) return;
-          const dropdown = trigger?.closest("details");
-          if (dropdown instanceof HTMLDetailsElement && menu) {
-            dropdown.open = false;
-            trigger?.focus();
-          }
+          window.clearTimeout(resetFeedback);
           const controller = new AbortController();
           pending = controller;
-          host.hidden = false;
           button.setAttribute("aria-disabled", "true");
-          status.textContent = `${label}…`;
+          feedback("copying", `${label}…`);
           let failure = "Could not copy comments.";
           const pr = new URL("/" + current, location.origin).href;
           const content = loadCommentMarkdown(pr, filter, controller.signal)
@@ -170,9 +177,12 @@ export function createCommentCopyControls() {
           try {
             // Start the clipboard write while the click is active, even when requests finish later.
             await navigator.clipboard.write([new ClipboardItem({ "text/plain": content })]);
-            if (!controller.signal.aborted) status.textContent = success;
+            if (!controller.signal.aborted) {
+              feedback("copied", success);
+              if (single) resetFeedback = window.setTimeout(() => feedback("idle", ""), 2500);
+            }
           } catch {
-            if (!controller.signal.aborted) status.textContent = `${label}: ${failure}`;
+            if (!controller.signal.aborted) feedback("failed", `${label}: ${failure}`);
           } finally {
             // The clipboard API may reject before it consumes the data promise.
             void content.catch(() => {});
@@ -181,21 +191,13 @@ export function createCommentCopyControls() {
           }
         }
         button.addEventListener("click", (event) => void copy(event));
-        if (menu) {
-          button.addEventListener("keydown", (event) => {
-            if (!event.isTrusted || (event.key !== "Enter" && event.key !== " ")) return;
-            event.preventDefault();
-            event.stopPropagation();
-            void copy(event);
-          });
-        }
       }
       row.append(status);
       shadow.append(style, row);
       if (target.side === "after") anchor.after(host);
       else if (target.side === "before") anchor.before(host);
       else anchor.prepend(host);
-      mounted.set(selection, { host, anchor, menuItem });
+      mounted.set(selection, { host, anchor });
     }
   }
 
