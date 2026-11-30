@@ -19,6 +19,16 @@ For interfaces that fetch data, reserve space for the result before fetching. Ke
 
 The version in `package.json` is the version Chrome displays. To update a local installation, pull the latest `main`, run `npm ci` and `npm run build`, then reload RepoFit on `chrome://extensions`.
 
+For each PR into `main`, choose exactly one label and update the version from the current `main`:
+
+| PR label        | Use for                                        | Command                                  |
+| --------------- | ---------------------------------------------- | ---------------------------------------- |
+| `version:patch` | Bug fixes, documentation, and internal changes | `npm version patch --no-git-tag-version` |
+| `version:minor` | Backward-compatible features                   | `npm version minor --no-git-tag-version` |
+| `version:major` | Breaking changes                               | `npm version major --no-git-tag-version` |
+
+Commit both `package.json` and `package-lock.json`. If another PR merges first, update your branch and recalculate the bump from the new version on `main`. The **Extension version bump** check reruns when the labels change. Wait for the check from the latest label change before merging.
+
 ## Send a pull request
 
 1. Create or find an Issue and use a branch such as `'issue/#123-extension-action'`. Quote branch names containing `#`.
