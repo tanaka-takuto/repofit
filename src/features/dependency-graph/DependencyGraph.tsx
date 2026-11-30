@@ -6,6 +6,7 @@ import {
   WorkflowIcon,
 } from "@primer/octicons-react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { hideClosedItems } from "./hide-closed";
 import type { DependencyGraph as Graph, GraphNode, Relation } from "./load-graph";
 import { addReferences, loadReferences } from "./references";
 import type { createGraphSession } from "./session";
@@ -85,7 +86,15 @@ type Edge = {
   labelY: number;
 };
 
-function GraphView({ graph, loading }: { graph: Graph; loading: boolean }) {
+function GraphView({
+  graph,
+  loading,
+  hideClosed,
+}: {
+  graph: Graph;
+  loading: boolean;
+  hideClosed: boolean;
+}) {
   const map = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState<Edge[]>([]);
   const { focus, stack, groups, siblingLinks } = graph;
@@ -278,7 +287,9 @@ function GraphView({ graph, loading }: { graph: Graph; loading: boolean }) {
         <p role="status">GitHub did not return some relationships for this session.</p>
       )}
       {!loading && !groups.length && !stack && !graph.incomplete && (
-        <p>No related issues or pull requests found.</p>
+        <p>
+          {hideClosed ? "No visible relationships." : "No related issues or pull requests found."}
+        </p>
       )}
     </div>
   );
@@ -290,6 +301,7 @@ export function DependencyGraph({ session }: { session: ReturnType<typeof create
     session.getSnapshot,
   );
   const [showReferences, setShowReferences] = useState(false);
+  const [hideClosed, setHideClosed] = useState(false);
   const [references, setReferences] = useState<Awaited<ReturnType<typeof loadReferences>> | null>(
     null,
   );
@@ -309,8 +321,10 @@ export function DependencyGraph({ session }: { session: ReturnType<typeof create
     );
     return () => controller.abort();
   }, [focus, showReferences]);
-  const visible =
+  const graphWithReferences =
     graph && showReferences && references ? addReferences(graph, references.nodes) : graph;
+  const visible =
+    graphWithReferences && hideClosed ? hideClosedItems(graphWithReferences) : graphWithReferences;
 
   return (
     <details
@@ -340,6 +354,14 @@ export function DependencyGraph({ session }: { session: ReturnType<typeof create
             <label>
               <input
                 type="checkbox"
+                checked={hideClosed}
+                onChange={(event) => setHideClosed(event.currentTarget.checked)}
+              />
+              Hide closed
+            </label>
+            <label>
+              <input
+                type="checkbox"
                 checked={showReferences}
                 onChange={(event) => {
                   setReferences(null);
@@ -350,7 +372,7 @@ export function DependencyGraph({ session }: { session: ReturnType<typeof create
               Show references
             </label>
           </div>
-          {visible && <GraphView graph={visible} loading={loading} />}
+          {visible && <GraphView graph={visible} loading={loading} hideClosed={hideClosed} />}
           {showReferences &&
             !error &&
             (referenceError ? (
