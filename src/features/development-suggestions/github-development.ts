@@ -38,12 +38,14 @@ type Payload = {
   issueViewerRoute?: { data?: { repository?: { issue?: IssueData } } };
 };
 
-export type SuggestedIssue = {
+type Issue = {
   id: string;
   number: number;
   title: string;
   state: "open" | "completed" | "not planned";
 };
+
+export type SuggestedIssue = Issue & { linked: boolean };
 
 function* payloads(html: string) {
   const template = document.createElement("template");
@@ -100,7 +102,7 @@ async function loadIssue(repository: string, number: number, signal: AbortSignal
         : issue.stateReason === "NOT_PLANNED" || issue.stateReason === "DUPLICATE"
           ? "not planned"
           : "completed";
-    return { id: issue.id, number, title: issue.title, state } satisfies SuggestedIssue;
+    return { id: issue.id, number, title: issue.title, state } satisfies Issue;
   }
   return null;
 }
@@ -116,11 +118,14 @@ export async function loadIssueSuggestions(page: GithubPage, signal: AbortSignal
   const [commits, development] = await Promise.all([
     read(path + "/commits", "text/html", signal).then((response) => response.text()),
     hiddenLinks
-      ? read(path + "/page_data/development", "application/json", signal)
-          .then((response) => response.json() as Promise<{ linkedIssues?: { url?: string }[] }>)
-          .catch(() => null)
+      ? read(path + "/page_data/development", "application/json", signal).then(
+          (response) => response.json() as Promise<{ linkedIssues?: { url?: string }[] }>,
+        )
       : null,
   ]);
+  if (hiddenLinks && !Array.isArray(development?.linkedIssues)) {
+    throw new Error("GitHub did not return the linked issues.");
+  }
   const linkedIssues = Array.isArray(development?.linkedIssues)
     ? development.linkedIssues
     : [...(sidebar?.querySelectorAll<HTMLAnchorElement>("a[href]") ?? [])];
@@ -137,7 +142,7 @@ export async function loadIssueSuggestions(page: GithubPage, signal: AbortSignal
     }),
   );
   const numbers = commitIssueNumbers(commitMessages(commits)).filter(
-    (number) => number !== Number(page.number) && !linked.has(number),
+    (number) => number !== Number(page.number),
   );
   const issues: SuggestedIssue[] = [];
   for (let offset = 0; offset < numbers.length && !signal.aborted; offset += 6) {
@@ -146,7 +151,9 @@ export async function loadIssueSuggestions(page: GithubPage, signal: AbortSignal
         .slice(offset, offset + 6)
         .map((number) => loadIssue(page.repository, number, signal).catch(() => null)),
     );
-    for (const issue of batch) if (issue) issues.push(issue);
+    for (const issue of batch) {
+      if (issue) issues.push({ ...issue, linked: linked.has(issue.number) });
+    }
   }
   return issues;
 }

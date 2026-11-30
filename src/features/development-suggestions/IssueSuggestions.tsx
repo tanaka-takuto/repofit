@@ -19,7 +19,10 @@ export function IssueSuggestions({ page, field }: { page: GithubPage; field: HTM
     const controller = new AbortController();
     void loadIssueSuggestions(page, controller.signal).then(
       (data) => {
-        if (!controller.signal.aborted) setIssues(data);
+        if (!controller.signal.aborted) {
+          setChecked(Object.fromEntries(data.map((issue) => [issue.id, issue.linked])));
+          setIssues(data);
+        }
       },
       (failure: unknown) => {
         if (!controller.signal.aborted) {
@@ -93,7 +96,8 @@ export function IssueSuggestions({ page, field }: { page: GithubPage; field: HTM
         <div className="results">
           {!issues?.length || error ? (
             <p role="status">
-              {error || (issues ? "No unlinked issue references." : "Loading commit references…")}
+              {error ||
+                (issues ? "No issue references found in commits." : "Loading commit references…")}
             </p>
           ) : null}
           {issues?.length ? (
