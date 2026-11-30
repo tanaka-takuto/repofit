@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { defineContentScript } from "wxt/utils/define-content-script";
+import { CodeRabbit } from "../../features/code-rabbit/CodeRabbit";
 import { codeRoute } from "../../features/code-tools/code-context";
 import codeCss from "../../features/code-tools/code-tools.css?inline";
 import { CodeTools } from "../../features/code-tools/CodeTools";
@@ -20,6 +21,7 @@ import { PageFrame } from "../../features/page-frame/PageFrame";
 import presetsCss from "../../features/reviewer-presets/presets.css?inline";
 import { ReviewerPresets } from "../../features/reviewer-presets/ReviewerPresets";
 import "../../features/wide-description/wide-description.css";
+import { codeRabbitConversation, codeRabbitReviewers } from "../../github/code-rabbit";
 import { githubPage, githubTabTitle, githubTitleHeader, readGithubState } from "../../github/page";
 import { githubLogin, reviewerSection } from "../../github/reviewers";
 import statusCss from "../../styles/status-colors.css?inline";
@@ -66,6 +68,7 @@ export default defineContentScript({
       | (ReturnType<typeof mountShadow> & { field: HTMLInputElement; pageKey: string })
       | undefined;
     let presets: ReturnType<typeof mountShadow> | undefined;
+    let rabbit: (ReturnType<typeof mountShadow> & { section: Element; key: string }) | undefined;
     let graph: (ReturnType<typeof mountShadow> & { target: Element; pageKey: string }) | undefined;
     let graphSession: (ReturnType<typeof createGraphSession> & { key: string }) | undefined;
     let anchor: Element | null = null;
@@ -259,6 +262,30 @@ export default defineContentScript({
           presets.root.render(createElement(ReviewerPresets, { page, login }));
         }
       }
+      const rabbitSection =
+        page &&
+        login &&
+        (state === "open" || state === "draft") &&
+        codeRabbitConversation(page, pathname)
+          ? codeRabbitReviewers()
+          : null;
+      const rabbitKey = `${login}:${pathname}`;
+      if (
+        rabbit &&
+        (rabbit.section !== rabbitSection || rabbit.key !== rabbitKey || !rabbit.host.isConnected)
+      ) {
+        rabbit.root.unmount();
+        rabbit.host.remove();
+        rabbit = undefined;
+      }
+      if (page && rabbitSection && !rabbit) {
+        rabbit = {
+          ...mountShadow(rabbitSection, "repofit-code-rabbit", presetsCss, true),
+          section: rabbitSection,
+          key: rabbitKey,
+        };
+        rabbit.root.render(createElement(CodeRabbit, { page, login }));
+      }
       if (!page) {
         frame?.root.unmount();
         frame?.host.remove();
@@ -293,6 +320,7 @@ export default defineContentScript({
         "aria-label",
         "aria-labelledby",
         "aria-expanded",
+        "href",
         "title",
       ],
     });
@@ -320,6 +348,8 @@ export default defineContentScript({
       suggestions?.host.remove();
       presets?.root.unmount();
       presets?.host.remove();
+      rabbit?.root.unmount();
+      rabbit?.host.remove();
     });
     update();
   },
