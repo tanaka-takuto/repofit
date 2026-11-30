@@ -28,6 +28,8 @@ From [PR #18](https://github.com/tanaka-takuto/repofit/pull/18), the graph shows
 
 Use **Copy Markdown link** to share the page title and URL. Issue and PR tabs have title prefixes and status-colored frames, and wide descriptions give Markdown tables more room on large screens.
 
+On a pull request, use the copy icon beside an individual comment, or open **Copy comments** above the first comment in the conversation and choose **Copy all comments** or **Copy unresolved comments**. The clipboard receives Markdown with the original comment links, bodies, and any code locations and diff lines GitHub returns. All comments includes ordinary conversation comments and review summaries with text. The unresolved option copies review threads GitHub marks unresolved, including their replies.
+
 ## Plan and review work
 
 | Task                                     | Where to look                                                                                                                |

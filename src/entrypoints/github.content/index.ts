@@ -7,6 +7,7 @@ import codeCss from "../../features/code-tools/code-tools.css?inline";
 import { CodeTools } from "../../features/code-tools/CodeTools";
 import copyCss from "../../features/copy-markdown-link/copy-markdown-link.css?inline";
 import { CopyMarkdownLink } from "../../features/copy-markdown-link/CopyMarkdownLink";
+import { createCommentCopyControls } from "../../features/copy-pr-comments/controls";
 import graphCss from "../../features/dependency-graph/dependency-graph.css?inline";
 import { DependencyGraph } from "../../features/dependency-graph/DependencyGraph";
 import { createGraphSession } from "../../features/dependency-graph/session";
@@ -76,6 +77,7 @@ export default defineContentScript({
     let rendered = "";
     let queued = 0;
     const copyResize = new ResizeObserver(schedule);
+    const commentCopy = createCommentCopyControls();
 
     function update() {
       queued = 0;
@@ -121,6 +123,7 @@ export default defineContentScript({
       tabTitle = githubTabTitle(page, document.title, tabTitle);
       if (document.title !== tabTitle.displayed) document.title = tabTitle.displayed;
       const header = page && githubTitleHeader(page, document);
+      commentCopy.update(page, login);
       const pullMetadata =
         page?.kind === "pull"
           ? document.querySelector(
@@ -329,6 +332,7 @@ export default defineContentScript({
     ctx.onInvalidated(() => {
       observer.disconnect();
       copyResize.disconnect();
+      commentCopy.reset();
       if (queued) cancelAnimationFrame(queued);
       delete document.documentElement.dataset.repofitWideDescription;
       if (tabTitle && document.title === tabTitle.displayed && tabTitle.original !== document.title)
