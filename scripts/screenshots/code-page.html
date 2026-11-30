@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="user-login" content="demo-reader" />
+  <title>atlas · Repository demo</title>
+  <style>
+    :root {
+      color-scheme: light;
+      accent-color: #0969da;
+      font:
+        14px/1.5 Arial,
+        sans-serif;
+      color: #1f2328;
+      background: #fff;
+    }
+
+    body {
+      margin: 0;
+    }
+
+    header {
+      padding: 20px 24px 0;
+      border-bottom: 1px solid #d1d9e0;
+      background: #f6f8fa;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      overflow-wrap: anywhere;
+    }
+
+    nav {
+      display: flex;
+      gap: 20px;
+      margin-top: 12px;
+      color: #59636e;
+    }
+
+    [aria-current] {
+      padding-bottom: 8px;
+      border-bottom: 2px solid #0969da;
+      color: #1f2328;
+      font-weight: bold;
+    }
+
+    main {
+      padding: 16px 24px;
+    }
+
+    react-app {
+      display: block;
+    }
+
+    .breadcrumbs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px 12px;
+      margin-bottom: 8px;
+    }
+
+    .ref {
+      padding: 2px 8px;
+      border: 1px solid #d1d9e0;
+      border-radius: 5px;
+      background: #f6f8fa;
+    }
+
+    .file-panel {
+      margin-top: 8px;
+      overflow: hidden;
+      border: 1px solid #d1d9e0;
+      border-radius: 8px;
+    }
+
+    .file-heading {
+      padding: 8px 12px;
+      border-bottom: 1px solid #d1d9e0;
+      background: #f6f8fa;
+      font-weight: bold;
+    }
+
+    pre {
+      margin: 0;
+      padding: 12px;
+      overflow: auto;
+      color: #59636e;
+    }
+
+    @media (max-width: 480px) {
+      header,
+      main {
+        padding-inline: 16px;
+      }
+    }
+  </style>
+  <header>
+    <h1>example-labs / atlas</h1>
+    <nav aria-label="Repository">
+      <span aria-current="page">Code</span>
+      <span>Issues</span>
+      <span>Pull requests</span>
+    </nav>
+  </header>
+  <main>
+    <react-app app-name="code-view">
+      <div id="StickyHeader">
+        <div class="breadcrumbs">
+          <code class="ref">main</code>
+          <strong>{{PATH}}</strong>
+        </div>
+      </div>
+      <div class="file-panel">
+        <div class="file-heading">{{NAME}}</div>
+        <pre><code>{{CONTENT}}</code></pre>
+      </div>
+      <script type="application/json" data-target="react-app.embeddedData">
+        {{PAYLOAD}}
+      </script>
+    </react-app>
+  </main>
+</html>

@@ -13,7 +13,10 @@
     "check": "npm run check:style && npm run typecheck && npm test && npm run build",
     "dev": "wxt",
     "typecheck": "wxt prepare && tsc --noEmit",
-    "build": "wxt build"
+    "build": "wxt build",
+    "screenshots": "node scripts/screenshots/capture.mjs",
+    "screenshots:live": "node scripts/screenshots/live.mjs",
+    "screenshots:compare": "node scripts/screenshots/compare.mjs"
   },
   "dependencies": {
     "@primer/octicons-react": "19.43.0",
@@ -27,6 +30,9 @@
     "@wxt-dev/module-react": "1.2.2",
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",
+    "pixelmatch": "8.0.0",
+    "playwright": "1.65.1",
+    "pngjs": "7.0.0",
     "typescript": "5.9.3",
     "wxt": "0.21.5"
   }

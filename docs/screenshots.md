@@ -1,0 +1,39 @@
+# Use RepoFit on GitHub
+
+The screenshots below show RepoFit running on its own public repository. Open the linked pages with the extension installed to try the same controls.
+
+## Pin files on the Code tab
+
+Open a file or folder, such as [RepoFit’s package.json](https://github.com/tanaka-takuto/repofit/blob/main/package.json), and choose **Pin path**. Add a short note with the reason you saved it. Use **Pinned paths** to revisit it on the branch, tag, or commit you’re browsing.
+
+![Pinned paths on RepoFit’s Code tab, with a saved note for package.json](screenshots/code-detail.png)
+
+[See the full Code tab](screenshots/code.png).
+
+Use the pencil icon to add, edit, or clear a description. Pins and descriptions stay in your browser, scoped to the GitHub account and repository.
+
+## Share code with its context
+
+On a file page, select source text or line numbers, then choose **Copy code context**. The Markdown includes the full selected lines, the commit SHA, and a permanent link to that range. With no selection, it copies the file link and commit SHA. For a rendered Markdown file, switch to **Code** to select the source.
+
+## Follow an issue or pull request
+
+Open **Dependencies** on [Issue #14](https://github.com/tanaka-takuto/repofit/issues/14), a public demo issue in RepoFit. The center card is the issue you’re viewing. On the left you can see its parent and what blocks it. On the right you can see its sub-issue, the work it blocks, and three related pull requests. Red arrows mark blocking relationships.
+
+![Dependency graph for Issue 14 showing eight cards, including a parent, a blocker, a sub-issue, and three pull requests](screenshots/issue.png)
+
+From [PR #18](https://github.com/tanaka-takuto/repofit/pull/18), the graph shows the two issues it implements and the other PRs linked to Issue #14. Select any card to open that item on GitHub.
+
+![Dependency graph for PR 18 linking it to two issues and showing two sibling pull requests](screenshots/pull-request.png)
+
+Use **Copy Markdown link** to share the page title and URL. Issue and PR tabs have title prefixes and status-colored frames, and wide descriptions give Markdown tables more room on large screens.
+
+## Plan and review work
+
+| Task                                     | Where to look                                                                                                                |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Find issues mentioned in commit messages | In the PR’s **Development** picker, choose **From commits**.                                                                 |
+| Assign a milestone by date               | Switch the editable **Milestone** picker to **Calendar** to see due dates, overdue milestones, and milestones without dates. |
+| Reuse a group of reviewers               | On an open PR with **Manage reviewers**, use **Add preset** to save a group and **Request reviews** to apply it.             |
+
+The examples use a signed-out browser. GitHub exposes some relationships and editable controls only to viewers with the appropriate access.
