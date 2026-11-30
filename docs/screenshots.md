@@ -36,4 +36,6 @@ Use **Copy Markdown link** to share the page title and URL. Issue and PR tabs ha
 | Assign a milestone by date               | Switch the editable **Milestone** picker to **Calendar** to see due dates, overdue milestones, and milestones without dates. |
 | Reuse a group of reviewers               | On an open PR with **Manage reviewers**, use **Add preset** to save a group and **Request reviews** to apply it.             |
 
+When CodeRabbit is listed under **Reviewers**, **Review** posts `@coderabbitai review` and **Full review** posts `@coderabbitai full review` to the PR conversation. Finish or clear an existing comment draft before using either button.
+
 The examples use a signed-out browser. GitHub exposes some relationships and editable controls only to viewers with the appropriate access.
