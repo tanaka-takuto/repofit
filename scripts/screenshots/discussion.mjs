@@ -32,6 +32,7 @@ function html(item, label, status, payload) {
       <strong class="State" data-status="${status}">${label}</strong>
     </div>
   </header>
+  ${item === pull ? '<nav aria-label="Pull request navigation">Conversation</nav>' : ""}
   <article>Save frequently used files and folders in the Code tab.</article>
   ${item === pull ? '<article id="issuecomment-1"><header class="timeline-comment-header"><div class="timeline-comment-actions"></div> Reviewer</header><p>The description remains visible after reopening the menu.</p></article>' : ""}
   <script type="application/json" data-target="react-app.embeddedData">${JSON.stringify({ payload })}</script>
@@ -107,7 +108,8 @@ export async function captureDiscussion(page, output) {
     assert.equal(await graph.getByRole("status").count(), 0);
     if (path === pullPath) {
       await page.setViewportSize({ width: 900, height: 640 });
-      await page.getByText("Copy comments", { exact: true }).waitFor();
+      await page.getByRole("button", { name: "Copy all comments", exact: true }).waitFor();
+      await page.getByRole("button", { name: "Copy unresolved comments", exact: true }).waitFor();
     }
     await page.screenshot({ path: join(output, image + ".png"), animations: "disabled" });
   }
