@@ -5,6 +5,7 @@ import { CodeRabbit } from "../../features/code-rabbit/CodeRabbit";
 import { codeRoute } from "../../features/code-tools/code-context";
 import codeCss from "../../features/code-tools/code-tools.css?inline";
 import { CodeTools } from "../../features/code-tools/CodeTools";
+import copyButtonCss from "../../features/copy-markdown-link/copy-markdown-button.css?inline";
 import copyCss from "../../features/copy-markdown-link/copy-markdown-link.css?inline";
 import { CopyMarkdownLink } from "../../features/copy-markdown-link/CopyMarkdownLink";
 import { createCommentCopyControls } from "../../features/copy-pr-comments/controls";
@@ -26,6 +27,7 @@ import { codeRabbitConversation, codeRabbitReviewers } from "../../github/code-r
 import { githubPage, githubTabTitle, githubTitleHeader, readGithubState } from "../../github/page";
 import { githubLogin, reviewerSection } from "../../github/reviewers";
 import statusCss from "../../styles/status-colors.css?inline";
+import { StackCopy } from "../../features/dependency-graph/StackCopy";
 
 function mountShadow(parent: Element, name: string, css: string, after = false) {
   const host = document.createElement(name);
@@ -71,6 +73,9 @@ export default defineContentScript({
     let presets: ReturnType<typeof mountShadow> | undefined;
     let rabbit: (ReturnType<typeof mountShadow> & { section: Element; key: string }) | undefined;
     let graph: (ReturnType<typeof mountShadow> & { target: Element; pageKey: string }) | undefined;
+    let stackCopy:
+      | (ReturnType<typeof mountShadow> & { target: Element; pageKey: string })
+      | undefined;
     let graphSession: (ReturnType<typeof createGraphSession> & { key: string }) | undefined;
     let anchor: Element | null = null;
     let presetKey = "";
@@ -192,6 +197,30 @@ export default defineContentScript({
         };
         graph.root.render(createElement(DependencyGraph, { session: graphSession }));
       }
+      const stackTarget =
+        page?.kind === "pull"
+          ? document.querySelector(
+              'button[data-telemetry-action="pull_requests.stack.open_navigation"]',
+            )
+          : null;
+      if (
+        stackCopy &&
+        (stackCopy.target !== stackTarget ||
+          stackCopy.pageKey !== graphPageKey ||
+          stackCopy.host.previousElementSibling !== stackTarget)
+      ) {
+        stackCopy.root.unmount();
+        stackCopy.host.remove();
+        stackCopy = undefined;
+      }
+      if (stackTarget && graphSession && !stackCopy) {
+        stackCopy = {
+          ...mountShadow(stackTarget, "repofit-stack-copy", copyCss + copyButtonCss, true),
+          target: stackTarget,
+          pageKey: graphPageKey,
+        };
+        stackCopy.root.render(createElement(StackCopy, { session: graphSession }));
+      }
       if (
         copy &&
         (!header ||
@@ -207,7 +236,12 @@ export default defineContentScript({
       }
       if (page && header && !copy) {
         copy = {
-          ...mountShadow(header.anchor, "repofit-copy-markdown-link", copyCss, header.after),
+          ...mountShadow(
+            header.anchor,
+            "repofit-copy-markdown-link",
+            copyCss + copyButtonCss,
+            header.after,
+          ),
           ...header,
           path: location.pathname,
         };
@@ -345,6 +379,8 @@ export default defineContentScript({
       copy?.host.remove();
       graph?.root.unmount();
       graph?.host.remove();
+      stackCopy?.root.unmount();
+      stackCopy?.host.remove();
       graphSession?.stop();
       calendar?.root.unmount();
       calendar?.host.remove();

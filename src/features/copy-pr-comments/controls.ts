@@ -1,3 +1,4 @@
+import copyButtonCss from "../copy-markdown-link/copy-markdown-button.css?inline";
 import copyIconCss from "../copy-markdown-link/copy-markdown-link.css?inline";
 import { commentAnchor, loadCommentMarkdown } from "./comments";
 import type { GithubPage } from "../../github/page";
@@ -112,7 +113,7 @@ export function createCommentCopyControls() {
       if (single) host.dataset.single = "";
       const shadow = host.attachShadow({ mode: "open" });
       const style = document.createElement("style");
-      style.textContent = single ? copyIconCss + commentIconCss : controlsCss;
+      style.textContent = single ? copyIconCss + copyButtonCss + commentIconCss : controlsCss;
       const row = document.createElement("div");
       row.className = single ? "control" : "controls";
       const status = document.createElement("span");
