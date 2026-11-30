@@ -5,7 +5,8 @@ import {
   IssueOpenedIcon,
   WorkflowIcon,
 } from "@primer/octicons-react";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { animateScene, cardKey, measureScene, renderEdges, type GraphScene } from "./graph-motion";
 import { hideClosedItems } from "./hide-closed";
 import type { DependencyGraph as Graph, GraphNode, Relation } from "./load-graph";
 import { addReferences, loadReferences } from "./references";
@@ -77,26 +78,22 @@ function NodeCard({
   );
 }
 
-type Edge = {
-  id: string;
-  kind: Relation;
-  path: string;
-  label: string;
-  labelX: number;
-  labelY: number;
-};
-
 function GraphView({
   graph,
   loading,
   hideClosed,
+  motionKey,
+  onEntranceChange,
 }: {
   graph: Graph;
   loading: boolean;
   hideClosed: boolean;
+  motionKey: string;
+  onEntranceChange: (entering: boolean) => void;
 }) {
   const map = useRef<HTMLDivElement>(null);
-  const [edges, setEdges] = useState<Edge[]>([]);
+  const lastScene = useRef<{ key: string; scene: GraphScene; entering: boolean } | null>(null);
+  const [edges, setEdges] = useState<ReturnType<typeof renderEdges>>([]);
   const { focus, stack, groups, siblingLinks } = graph;
   const hasCurrentLayer = stack?.entries.some(({ node }) => node.id === focus.id);
   const upstream = groups.filter(
@@ -115,7 +112,7 @@ function GraphView({
     if (!layout || !current) return;
     const cards = [...layout.querySelectorAll<HTMLElement>(".node")];
     const cardsById = new Map(cards.map((node) => [node.dataset.nodeId, node]));
-    const links: { kind: Edge["kind"]; from: HTMLElement; to: HTMLElement; label?: string }[] = [];
+    const links: { kind: Relation; from: HTMLElement; to: HTMLElement; label?: string }[] = [];
     for (const node of cards) {
       const relation = node.dataset.edgeRelation as Relation | undefined;
       if (!relation || relation === "siblings") continue;
@@ -134,36 +131,57 @@ function GraphView({
     }
     const incoming = links.filter(({ to }) => to === current);
     const viewport = layout.parentElement;
-    function measure() {
-      if (!layout) return;
-      const origin = layout.getBoundingClientRect();
-      let incomingIndex = 0;
-      const next = links.map(({ kind, from, to, label }) => {
-        const start = from.getBoundingClientRect();
-        const end = to.getBoundingClientRect();
-        const x1 = start.right - origin.left;
-        const x2 = end.left - origin.left;
-        const y1 = start.top + start.height / 2 - origin.top;
-        const port = to === current ? ++incomingIndex / (incoming.length + 1) : 0.5;
-        const y2 = end.top + end.height * port - origin.top;
-        const middle = (x1 + x2) / 2;
-        return {
-          id: `${from.dataset.nodeId}:${to.dataset.nodeId}`,
-          kind,
-          path: `M ${x1} ${y1} C ${middle} ${y1}, ${middle} ${y2}, ${x2} ${y2}`,
-          label: label ?? edgeLabels[kind],
-          labelX: middle,
-          labelY: (y1 + y2) / 2,
-        };
-      });
-      setEdges(next);
+    let incomingIndex = 0;
+    const geometry = links.map(({ kind, from, to, label }) => ({
+      id: `${cardKey(from)}:${cardKey(to)}`,
+      kind,
+      from: cardKey(from),
+      to: cardKey(to),
+      port: to === current ? ++incomingIndex / (incoming.length + 1) : 0.5,
+      label: label ?? edgeLabels[kind],
+      compactLabel: edgeLabels[kind],
+    }));
+    const measure = () => measureScene(layout, cards, geometry);
+    function draw(scene: GraphScene, entering = false) {
+      lastScene.current = { key: motionKey, scene, entering };
+      setEdges(renderEdges(scene));
     }
-    measure();
-    const resize = new ResizeObserver(measure);
+    const prior = lastScene.current;
+    const next = measure();
+    const before = prior?.scene ?? { ...next, cards: new Map(), links: [] };
+    const toggled = Boolean(prior && prior.key !== motionKey);
+    const added = [...next.cards.keys()].some((key) => !before.cards.has(key));
+    const removed = [...before.cards.keys()].some((key) => !next.cards.has(key));
+    const stagger = !toggled && (added || Boolean(prior?.entering));
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const finish = () => {
+      draw(measure());
+      onEntranceChange(false);
+    };
+    const stop =
+      (stagger || toggled || removed) && !reducedMotion.matches
+        ? animateScene(layout, before, next, (scene) => draw(scene, stagger), finish, stagger)
+        : undefined;
+    onEntranceChange(stagger && Boolean(stop));
+    if (!stop) draw(next);
+    const onMotionChange = () => {
+      if (reducedMotion.matches && layout.hasAttribute("data-animating")) {
+        stop?.();
+        finish();
+      }
+    };
+    reducedMotion.addEventListener("change", onMotionChange);
+    const resize = new ResizeObserver(() => {
+      if (!layout.hasAttribute("data-animating")) draw(measure());
+    });
     for (const element of [layout, ...(viewport ? [viewport] : []), ...cards])
       resize.observe(element);
-    return () => resize.disconnect();
-  }, [graph, siblingLinks]);
+    return () => {
+      resize.disconnect();
+      reducedMotion.removeEventListener("change", onMotionChange);
+      stop?.();
+    };
+  }, [graph, siblingLinks, motionKey, onEntranceChange]);
 
   function relationCards(items: Graph["groups"], label: string) {
     if (!items.length) return null;
@@ -188,7 +206,7 @@ function GraphView({
 
   return (
     <div className="graph">
-      <div className="graph-scroll">
+      <div className="graph-canvas">
         <div className="graph-map" ref={map}>
           <svg className="edges" aria-hidden="true">
             <defs>
@@ -215,11 +233,12 @@ function GraphView({
                 <path d="M 0 0 L 8 4 L 0 8 Z" />
               </marker>
             </defs>
-            {edges.map(({ id, kind, path }) => (
+            {edges.map(({ id, kind, path, opacity }) => (
               <path
                 key={id}
                 data-relation={kind}
                 d={path}
+                opacity={opacity === 1 ? undefined : opacity}
                 markerEnd={
                   kind === "references"
                     ? undefined
@@ -230,8 +249,15 @@ function GraphView({
               />
             ))}
             <g className="edge-labels">
-              {edges.map(({ id, kind, label, labelX, labelY }) => (
-                <text className="edge-label" key={id} data-relation={kind} x={labelX} y={labelY}>
+              {edges.map(({ id, kind, label, labelX, labelY, opacity }) => (
+                <text
+                  className="edge-label"
+                  key={id}
+                  data-relation={kind}
+                  x={labelX}
+                  y={labelY}
+                  opacity={opacity === 1 ? undefined : opacity}
+                >
                   {label}
                 </text>
               ))}
@@ -273,16 +299,6 @@ function GraphView({
           </div>
         </div>
       </div>
-      {edges.length > 0 && (
-        <ul className="legend" role="list" aria-label="Arrow legend">
-          <li>
-            <ArrowRightIcon size={16} aria-hidden="true" /> Related
-          </li>
-          <li className="blocking">
-            <ArrowRightIcon size={16} aria-hidden="true" /> Blocking
-          </li>
-        </ul>
-      )}
       {!loading && graph.incomplete && (
         <p role="status">GitHub did not return some relationships for this session.</p>
       )}
@@ -302,16 +318,22 @@ export function DependencyGraph({ session }: { session: ReturnType<typeof create
   );
   const [showReferences, setShowReferences] = useState(false);
   const [hideClosed, setHideClosed] = useState(false);
+  const [referenceNodes, setReferenceNodes] = useState<GraphNode[]>([]);
   const [references, setReferences] = useState<Awaited<ReturnType<typeof loadReferences>> | null>(
     null,
   );
   const [referenceError, setReferenceError] = useState(false);
+  const [entering, setEntering] = useState(false);
   const focus = graph?.focus;
   useEffect(() => {
     if (!showReferences || !focus) return;
     const controller = new AbortController();
     const { kind, repository, number } = focus;
-    void loadReferences({ kind, repository, number: String(number) }, controller.signal).then(
+    void loadReferences(
+      { kind, repository, number: String(number) },
+      controller.signal,
+      setReferenceNodes,
+    ).then(
       (result) => {
         if (!controller.signal.aborted) setReferences(result);
       },
@@ -321,10 +343,17 @@ export function DependencyGraph({ session }: { session: ReturnType<typeof create
     );
     return () => controller.abort();
   }, [focus, showReferences]);
-  const graphWithReferences =
-    graph && showReferences && references ? addReferences(graph, references.nodes) : graph;
-  const visible =
-    graphWithReferences && hideClosed ? hideClosedItems(graphWithReferences) : graphWithReferences;
+  const visible = useMemo(() => {
+    const withReferences = graph && showReferences ? addReferences(graph, referenceNodes) : graph;
+    return withReferences && hideClosed ? hideClosedItems(withReferences) : withReferences;
+  }, [graph, showReferences, referenceNodes, hideClosed]);
+  const motionKey = `${hideClosed}:${showReferences}`;
+  const loadingReferences = showReferences && !references && !referenceError && !error;
+  const pending = loading || loadingReferences || (open && entering);
+  const hasArrows =
+    graph?.groups.some(({ kind, nodes }) => kind !== "siblings" && nodes.length > 0) ||
+    Boolean(graph?.siblingLinks.length);
+  const hasReferences = Boolean(visible?.groups.some(({ kind }) => kind === "references"));
 
   return (
     <details
@@ -335,9 +364,14 @@ export function DependencyGraph({ session }: { session: ReturnType<typeof create
       <summary className="trigger" aria-label="Dependencies">
         <WorkflowIcon className="trigger-icon" size={16} aria-hidden="true" />
         Dependencies
-        {loading && (
+        {pending && (
           <span className="loading" role="status">
-            Loading…
+            <span className="loading-spinner" aria-hidden="true" />
+            {loading
+              ? "Loading…"
+              : loadingReferences
+                ? "Loading references…"
+                : "Showing relationships…"}
           </span>
         )}
         <ChevronRightIcon className="chevron" size={16} aria-hidden="true" />
@@ -347,40 +381,67 @@ export function DependencyGraph({ session }: { session: ReturnType<typeof create
           className="graph-content"
           role="region"
           aria-label="Dependency graph"
-          aria-busy={loading}
-          tabIndex={0}
+          aria-busy={pending}
         >
-          <div className="graph-controls">
-            <label>
-              <input
-                type="checkbox"
-                checked={hideClosed}
-                onChange={(event) => setHideClosed(event.currentTarget.checked)}
-              />
-              Hide closed
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={showReferences}
-                onChange={(event) => {
-                  setReferences(null);
-                  setReferenceError(false);
-                  setShowReferences(event.currentTarget.checked);
-                }}
-              />
-              Show references
-            </label>
+          <div className="graph-toolbar">
+            <div className="graph-controls">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={hideClosed}
+                  onChange={(event) => setHideClosed(event.currentTarget.checked)}
+                />
+                Hide closed
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={showReferences}
+                  onChange={(event) => {
+                    setReferences(null);
+                    setReferenceNodes([]);
+                    setReferenceError(false);
+                    setShowReferences(event.currentTarget.checked);
+                  }}
+                />
+                Show references
+              </label>
+            </div>
+            {(hasArrows || hasReferences) && (
+              <ul className="legend" role="list" aria-label="Arrow legend">
+                {hasArrows && (
+                  <>
+                    <li>
+                      <ArrowRightIcon size={16} aria-hidden="true" /> Related
+                    </li>
+                    <li className="blocking">
+                      <ArrowRightIcon size={16} aria-hidden="true" /> Blocking
+                    </li>
+                  </>
+                )}
+                {hasReferences && (
+                  <li>
+                    <span className="reference-line" aria-hidden="true" /> Reference
+                  </li>
+                )}
+              </ul>
+            )}
           </div>
-          {visible && <GraphView graph={visible} loading={loading} hideClosed={hideClosed} />}
+          {visible && (
+            <GraphView
+              graph={visible}
+              loading={loading}
+              hideClosed={hideClosed}
+              motionKey={motionKey}
+              onEntranceChange={setEntering}
+            />
+          )}
           {showReferences &&
             !error &&
             (referenceError ? (
               <p role="status">GitHub could not load references.</p>
             ) : references?.partial ? (
               <p role="status">Some references may be missing in this session.</p>
-            ) : !references ? (
-              <p role="status">Loading references…</p>
             ) : null)}
           {error && (
             <div className="message">

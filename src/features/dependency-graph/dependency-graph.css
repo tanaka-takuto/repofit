@@ -60,9 +60,21 @@ button {
 }
 
 .loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--fgColor-muted, #59636e);
   font-size: 0.8rem;
   font-weight: 400;
+}
+
+.loading-spinner {
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
 }
 
 .trigger::-webkit-details-marker {
@@ -78,7 +90,6 @@ button:hover {
 }
 
 .trigger:focus-visible,
-.graph-content:focus-visible,
 button:focus-visible,
 a:focus-visible {
   outline: 2px solid var(--focus-outlineColor, #0969da);
@@ -87,9 +98,7 @@ a:focus-visible {
 
 .graph-content {
   box-sizing: border-box;
-  block-size: clamp(10rem, 32dvh, 18rem);
-  overflow: auto;
-  scrollbar-gutter: stable;
+  container-type: inline-size;
   padding: 12px;
 }
 
@@ -101,12 +110,17 @@ a:focus-visible {
   background: var(--bgColor-muted, #f6f8fa);
 }
 
+.graph-toolbar,
 .graph-controls {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
-  margin-block-end: 8px;
   font-size: 0.8rem;
+}
+
+.graph-toolbar {
+  align-items: center;
+  margin-block-end: 8px;
 }
 
 .graph-controls label {
@@ -137,6 +151,7 @@ p {
   justify-content: flex-end;
   gap: 6px 16px;
   margin: 0;
+  margin-inline-start: auto;
   padding: 0 3px;
   list-style: none;
   color: var(--fgColor-muted, #59636e);
@@ -157,20 +172,35 @@ p {
   color: var(--blocking-edge-color);
 }
 
-.graph-scroll {
-  overflow-x: auto;
+.reference-line {
+  width: 16px;
+  border-top: 2px dashed var(--edge-color);
+}
+
+.graph-canvas {
   padding: 3px;
 }
 
 .graph-map {
+  --edge-direction: horizontal;
   position: relative;
   display: grid;
   grid-template-columns: minmax(12rem, 1fr) 16rem minmax(12rem, 1fr);
   align-items: center;
   gap: 8.5rem;
-  min-width: 57rem;
   max-width: 84rem;
   margin-inline: auto;
+}
+
+.graph-exit {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.graph-exit > .node {
+  position: absolute;
+  box-sizing: border-box;
 }
 
 .relations {
@@ -180,10 +210,49 @@ p {
   min-width: 0;
 }
 
-.graph-map:has(.stack):not(:has(.relations .node)) {
+@container (48rem <= width < 58rem) {
+  .graph-map {
+    grid-template-columns: minmax(8rem, 1fr) 16rem minmax(8rem, 1fr);
+    gap: 6.5rem;
+  }
+}
+
+.graph-map:where(:has(.stack):not(:has(.relations .node))) {
   grid-template-columns: minmax(0, 1fr) minmax(0, 16rem) minmax(0, 1fr);
   gap: 0;
-  min-width: 0;
+}
+
+@container (width < 48rem) {
+  .graph-map {
+    --edge-direction: compact;
+    box-sizing: border-box;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 16px;
+    max-width: 28rem;
+    padding-inline-start: 5.75rem;
+  }
+
+  .graph-map:not(:has(.relations .node, .siblings .node)) {
+    padding-inline-start: 0;
+  }
+
+  .relations:not(:has(.node)) {
+    display: none;
+  }
+
+  .relations,
+  .middle {
+    width: 100%;
+  }
+
+  .relations > .nodes {
+    width: 100%;
+  }
+
+  .edge-label {
+    font-size: 10px;
+  }
 }
 
 .edges {
@@ -191,6 +260,7 @@ p {
   inset: 0;
   width: 100%;
   height: 100%;
+  overflow: visible;
   pointer-events: none;
 }
 
@@ -342,6 +412,10 @@ p {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .loading-spinner {
+    animation: spinner-turn 700ms linear infinite;
+  }
+
   .chevron {
     transition: transform 160ms ease-out;
   }
@@ -350,9 +424,6 @@ p {
     animation: disclosure-enter 180ms ease-out;
   }
 
-  .node,
-  .edges > path,
-  .edge-label,
   .stack h3,
   .legend {
     animation: relationship-enter 200ms ease-out;
@@ -367,6 +438,12 @@ p {
   @keyframes relationship-enter {
     from {
       opacity: 0.25;
+    }
+  }
+
+  @keyframes spinner-turn {
+    to {
+      transform: rotate(1turn);
     }
   }
 }
