@@ -3,7 +3,12 @@ import { commentAnchor, loadCommentMarkdown } from "./comments";
 import type { GithubPage } from "../../github/page";
 import { githubLogin } from "../../github/reviewers";
 
-const commentSelector = '[id^="issuecomment-"], [id^="pullrequestreview-"], [id^="discussion_r"]';
+const commentSelector =
+  '[id^="issuecomment-"], [id^="pullrequestreview-"], [id^="discussion_r"], .review-comment[id^="r"]';
+const commentMenuSelector =
+  'summary[data-dd-action-name="comment.open_menu"], ' +
+  '[class*="commentHeader__"] button[aria-haspopup="menu"], ' +
+  "button:has(svg.octicon-kebab-horizontal)";
 const controlsCss = `
   :host { display: block; margin-block: 8px 12px; }
   .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
@@ -33,9 +38,18 @@ const commentIconCss = `
 
 type Target = {
   anchor: Element;
-  side: "after" | "before" | "inside";
+  side: "after" | "before";
 };
 type Mounted = { host: HTMLElement; anchor: Element };
+
+function commentMenu(comment: Element) {
+  for (const trigger of comment.querySelectorAll(commentMenuSelector)) {
+    if (trigger.closest(commentSelector) === comment && trigger.getClientRects().length) {
+      return trigger.tagName === "SUMMARY" ? trigger.closest("details") : trigger;
+    }
+  }
+  return null;
+}
 
 export function createCommentCopyControls() {
   let scope = "";
@@ -62,13 +76,13 @@ export function createCommentCopyControls() {
     const targets = new Map<string, Target>();
     let firstComment: Element | undefined;
     for (const element of document.querySelectorAll(commentSelector)) {
-      if (!commentAnchor.test(element.id) || targets.has(element.id) || !element.childElementCount)
-        continue;
-      const anchor =
-        element.querySelector(".timeline-comment-actions, [class*='commentHeader__']") ?? element;
-      if (!anchor.getClientRects().length) continue;
-      targets.set(element.id, { anchor, side: "inside" });
+      // In Files changed, GitHub omits the "discussion_" prefix from review comment IDs.
+      const id = element.id.startsWith("r") ? "discussion_" + element.id : element.id;
+      if (!commentAnchor.test(id) || !element.getClientRects().length) continue;
       firstComment ??= element.closest(".js-timeline-item, article") ?? element;
+      if (targets.has(id)) continue;
+      const anchor = commentMenu(element);
+      if (anchor) targets.set(id, { anchor, side: "before" });
     }
     const path = pathname.toLowerCase().replace(/\/$/u, "");
     const conversation = "/" + current.toLowerCase();
@@ -81,11 +95,9 @@ export function createCommentCopyControls() {
     for (const [selection, entry] of mounted) {
       const target = targets.get(selection);
       const adjacent =
-        target?.side === "after"
-          ? entry.host.previousElementSibling === target.anchor
-          : target?.side === "before"
-            ? entry.host.nextElementSibling === target.anchor
-            : entry.host.parentElement === target?.anchor;
+        (target?.side === "after"
+          ? entry.host.previousElementSibling
+          : entry.host.nextElementSibling) === target?.anchor;
       if (!entry.host.isConnected || target?.anchor !== entry.anchor || !adjacent) {
         entry.host.remove();
         mounted.delete(selection);
@@ -195,8 +207,7 @@ export function createCommentCopyControls() {
       row.append(status);
       shadow.append(style, row);
       if (target.side === "after") anchor.after(host);
-      else if (target.side === "before") anchor.before(host);
-      else anchor.prepend(host);
+      else anchor.before(host);
       mounted.set(selection, { host, anchor });
     }
   }
