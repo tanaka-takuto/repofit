@@ -34,7 +34,7 @@ On a pull request, **Copy all comments** and **Copy unresolved comments** are av
 
 | Task                                     | Where to look                                                                                                                |
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Find issues mentioned in commit messages | In the PR’s **Development** picker, choose **From commits**.                                                                 |
+| Find issues mentioned in commit messages | Open the PR’s **Development** picker. **From commits** lists the referenced issues and checks those already linked.          |
 | Assign a milestone by date               | Switch the editable **Milestone** picker to **Calendar** to see due dates, overdue milestones, and milestones without dates. |
 | Reuse a group of reviewers               | On an open PR with **Manage reviewers**, use **Add preset** to save a group and **Request reviews** to apply it.             |
 
