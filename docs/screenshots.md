@@ -30,6 +30,8 @@ On a stacked pull request, use **Copy stack as Markdown** next to GitHub’s sta
 
 Use **Copy Markdown link** to share the page title and URL. Issue and PR tabs have title prefixes and status-colored frames, and wide descriptions give Markdown tables more room on large screens.
 
+Turn on **Show references** to display additional Issue and PR mentions as dashed lines. Public GitHub timelines supplement the references available on the page. On private repositories, RepoFit uses references exposed by the current browser session.
+
 On a pull request, **Copy all comments** and **Copy unresolved comments** are available below the Conversation tabs. To copy one comment, select the copy icon next to **…** in its header. The icon has the tooltip **Copy comment as Markdown**. The clipboard receives Markdown with the original comment links, bodies, and any code locations and diff lines GitHub returns. All comments includes ordinary conversation comments and review summaries with text. The unresolved option copies review threads GitHub marks unresolved, including their replies.
 
 ## Plan and review work

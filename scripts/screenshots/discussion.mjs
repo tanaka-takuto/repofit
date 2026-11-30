@@ -163,6 +163,72 @@ export async function captureDiscussion(page, output) {
     }
   }
   await captureStack(page, output);
+  await captureReferences(page, output);
+}
+
+async function captureReferences(page, output) {
+  const related = {
+    id: "pull-39",
+    number: 39,
+    title: "Follow up on path descriptions",
+    state: "OPEN",
+    url: repository + "/pull/39",
+  };
+  const timeline = "https://api.github.com/repos" + issuePath + "/timeline?per_page=100";
+  let calls = 0;
+  let publicRepository = true;
+  await page.route(github + issuePath, (route) => {
+    const response = discussionResponses().get(issuePath);
+    return route.fulfill({
+      ...response,
+      body: response.body.replace(
+        "<main>",
+        `<meta name="octolytics-dimension-repository_public" content="${publicRepository}"><main>
+        <div data-testid="issue-body-viewer"><div class="markdown-body"><a href="${related.url}">Follow-up</a></div></div>`,
+      ),
+    });
+  });
+  await page.route(github + related.url, (route) =>
+    route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      body: html(related, "Open", "pullOpen", {
+        pullRequestsLayoutRoute: { pullRequest: related },
+      }),
+    }),
+  );
+  await page.route(timeline, (route) => {
+    calls++;
+    return route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: [pull, related].map((item) => ({
+        event: "cross-referenced",
+        source: { issue: { html_url: github + item.url, title: item.title, state: "open" } },
+      })),
+    });
+  });
+
+  await page.setViewportSize({ width: 1140, height: 900 });
+  const graph = await openDiscussionGraph(page, issuePath);
+  const toggle = graph.getByRole("checkbox", { name: "Show references" });
+  const reference = graph.locator('a[data-edge-relation="references"][href$="/pull/39"]');
+  assert.ok(!(await toggle.isChecked()));
+  assert.equal(calls, 0);
+  assert.equal(await reference.count(), 0);
+  await toggle.check();
+  await reference.waitFor();
+  await graph.locator('text[data-relation="references"]').waitFor();
+  assert.equal(calls, 1);
+  assert.equal(await graph.locator('a[href$="/pull/38"]').count(), 1);
+  await graph.screenshot({ path: join(output, "issue-references.png"), animations: "disabled" });
+  await toggle.uncheck();
+  await reference.waitFor({ state: "hidden" });
+
+  publicRepository = false;
+  await openDiscussionGraph(page, issuePath);
+  await toggle.check();
+  await reference.waitFor();
+  await graph.getByRole("status").filter({ hasText: "Some references may be missing" }).waitFor();
+  assert.equal(calls, 1, "Private repositories must use the GitHub web session");
 }
 
 async function captureStack(page, output) {
@@ -273,4 +339,5 @@ async function captureStack(page, output) {
   await openDiscussionGraph(page, pullPath);
   await stackedCard.waitFor();
   assert.equal(await copy.count(), 0, "An incomplete stack must not offer to copy all its PRs");
+  await page.unroute(github + issuePath + "/closed_by_pull_requests_references.json*");
 }

@@ -101,6 +101,21 @@ a:focus-visible {
   background: var(--bgColor-muted, #f6f8fa);
 }
 
+.graph-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-block-end: 8px;
+  font-size: 0.8rem;
+}
+
+.graph-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
 h3,
 p {
   margin: 0;
@@ -183,6 +198,10 @@ p {
   fill: none;
   stroke: var(--edge-color);
   stroke-width: 2;
+}
+
+.edges > path[data-relation="references"] {
+  stroke-dasharray: 5 3;
 }
 
 .edges marker {
