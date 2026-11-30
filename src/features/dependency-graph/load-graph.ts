@@ -18,7 +18,8 @@ export type Relation =
   | "blocking"
   | "linkedPulls"
   | "linkedIssues"
-  | "siblings";
+  | "siblings"
+  | "references";
 
 export type DependencyGraph = {
   focus: GraphNode;
@@ -92,7 +93,7 @@ const queries = {
   linkedPulls: "a0f24130e95bcd2841cae56e7990dcf67ee40f831f01eca441a31d1cb2cf04a8",
 };
 
-function pathFor(page: GithubPage) {
+export function pathFor(page: GithubPage) {
   const repo = page.repository.split("/").map(encodeURIComponent).join("/");
   return `/${repo}/${page.kind === "issue" ? "issues" : "pull"}/${page.number}`;
 }
@@ -111,7 +112,7 @@ function coordinates(item: Item, kind: GithubPage["kind"], fallback?: string): G
   return githubPage(`/${repository}/${kind === "issue" ? "issues" : "pull"}/${item.number}`);
 }
 
-function toNode(item: Item, kind: GithubPage["kind"], fallback?: string): GraphNode | null {
+export function toNode(item: Item, kind: GithubPage["kind"], fallback?: string): GraphNode | null {
   const page = coordinates(item, kind, fallback);
   if (!page || typeof item.title !== "string") return null;
   const nativeState = item.state?.toUpperCase().replace(/^ISSUE_STATE_/u, "");
@@ -203,20 +204,24 @@ export function githubSessionRead(signal: AbortSignal): NativeRead {
   };
 }
 
-export async function loadDependencyGraph(
-  page: GithubPage,
-  read: NativeRead,
-  onProgress?: (graph: DependencyGraph) => void,
-): Promise<DependencyGraph> {
-  const path = pathFor(page);
-  const root = (await read(path, "page")) as PageData;
+export async function loadGraphNode(page: GithubPage, read: NativeRead) {
+  const root = (await read(pathFor(page), "page")) as PageData;
   const issue = root.payload?.issueViewerRoute?.data?.repository?.issue;
   const pull = root.payload?.pullRequestsLayoutRoute?.pullRequest;
   const item = page.kind === "issue" ? issue : pull;
   const focus = item && toNode(item, page.kind, page.repository);
   if (!focus || focus.number !== Number(page.number))
     throw new Error("GitHub did not return the current issue or pull request.");
+  return { focus, issue };
+}
 
+export async function loadDependencyGraph(
+  page: GithubPage,
+  read: NativeRead,
+  onProgress?: (graph: DependencyGraph) => void,
+): Promise<DependencyGraph> {
+  const path = pathFor(page);
+  const { focus, issue } = await loadGraphNode(page, read);
   let incomplete = false;
   let stack: DependencyGraph["stack"];
   const relationOrder: Relation[] = [

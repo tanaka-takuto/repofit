@@ -1,6 +1,6 @@
 # Screenshot and visual checks
 
-[Quality checks](https://github.com/tanaka-takuto/repofit/actions/workflows/quality.yml) runs the **Visual regression** job on PRs and pushes to `main`. The job builds the extension, takes six screenshots, and fails when the rendered images differ from the Git-tracked baselines.
+[Quality checks](https://github.com/tanaka-takuto/repofit/actions/workflows/quality.yml) runs the **Visual regression** job on PRs and pushes to `main`. The job builds the extension, takes seven screenshots, and fails when the rendered images differ from the Git-tracked baselines.
 
 | Screen             | What the screenshot covers                                                   |
 | ------------------ | ---------------------------------------------------------------------------- |

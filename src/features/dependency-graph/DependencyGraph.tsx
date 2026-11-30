@@ -5,8 +5,9 @@ import {
   IssueOpenedIcon,
   WorkflowIcon,
 } from "@primer/octicons-react";
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { DependencyGraph as Graph, GraphNode, Relation } from "./load-graph";
+import { addReferences, loadReferences } from "./references";
 import type { createGraphSession } from "./session";
 
 const labels: Record<Relation, string> = {
@@ -17,6 +18,7 @@ const labels: Record<Relation, string> = {
   linkedPulls: "Linked pull request",
   linkedIssues: "Linked issue",
   siblings: "Sibling pull request",
+  references: "Referenced item",
 };
 
 const edgeLabels: Record<Relation, string> = {
@@ -27,6 +29,7 @@ const edgeLabels: Record<Relation, string> = {
   linkedPulls: "Implemented by",
   linkedIssues: "Implemented by",
   siblings: "Sibling PR",
+  references: "Reference",
 };
 
 function isBlocking(kind: Relation) {
@@ -209,7 +212,11 @@ function GraphView({ graph, loading }: { graph: Graph; loading: boolean }) {
                 data-relation={kind}
                 d={path}
                 markerEnd={
-                  isBlocking(kind) ? "url(#dependency-blocking-arrow)" : "url(#dependency-arrow)"
+                  kind === "references"
+                    ? undefined
+                    : isBlocking(kind)
+                      ? "url(#dependency-blocking-arrow)"
+                      : "url(#dependency-arrow)"
                 }
               />
             ))}
@@ -282,6 +289,29 @@ export function DependencyGraph({ session }: { session: ReturnType<typeof create
     session.subscribe,
     session.getSnapshot,
   );
+  const [showReferences, setShowReferences] = useState(false);
+  const [references, setReferences] = useState<Awaited<ReturnType<typeof loadReferences>> | null>(
+    null,
+  );
+  const [referenceError, setReferenceError] = useState(false);
+  const focus = graph?.focus;
+  useEffect(() => {
+    if (!showReferences || !focus) return;
+    const controller = new AbortController();
+    const { kind, repository, number } = focus;
+    void loadReferences({ kind, repository, number: String(number) }, controller.signal).then(
+      (result) => {
+        if (!controller.signal.aborted) setReferences(result);
+      },
+      () => {
+        if (!controller.signal.aborted) setReferenceError(true);
+      },
+    );
+    return () => controller.abort();
+  }, [focus, showReferences]);
+  const visible =
+    graph && showReferences && references ? addReferences(graph, references.nodes) : graph;
+
   return (
     <details
       className="disclosure"
@@ -306,7 +336,30 @@ export function DependencyGraph({ session }: { session: ReturnType<typeof create
           aria-busy={loading}
           tabIndex={0}
         >
-          {graph && <GraphView graph={graph} loading={loading} />}
+          <div className="graph-controls">
+            <label>
+              <input
+                type="checkbox"
+                checked={showReferences}
+                onChange={(event) => {
+                  setReferences(null);
+                  setReferenceError(false);
+                  setShowReferences(event.currentTarget.checked);
+                }}
+              />
+              Show references
+            </label>
+          </div>
+          {visible && <GraphView graph={visible} loading={loading} />}
+          {showReferences &&
+            !error &&
+            (referenceError ? (
+              <p role="status">GitHub could not load references.</p>
+            ) : references?.partial ? (
+              <p role="status">Some references may be missing in this session.</p>
+            ) : !references ? (
+              <p role="status">Loading references…</p>
+            ) : null)}
           {error && (
             <div className="message">
               <p role="alert">{error}</p>
