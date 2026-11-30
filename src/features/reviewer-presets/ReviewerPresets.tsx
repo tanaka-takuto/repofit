@@ -6,17 +6,22 @@ import { newPreset, type Preset } from "./presets";
 
 type SavedPreset = Preset & { id: string };
 type Editor = { id: string; name: string; reviewers: string[] };
+type SearchResult = { term: string } & ({ candidates: Reviewer[] } | { error: string });
 
 export function ReviewerPresets({ page, login }: { page: GithubPage; login: string }) {
   const key = `local:reviewerPresets:${login}:${page.repository.toLowerCase()}` as const;
   const [savedPresets, setPresets] = useState<SavedPreset[] | null>(null);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [query, setQuery] = useState("");
-  const [candidates, setCandidates] = useState<Reviewer[] | null>(null);
+  const [searchResult, setSearchResult] = useState<SearchResult | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const pending = useRef<AbortController | null>(null);
   const presets = savedPresets ?? [];
+  const editing = editor !== null;
+  const term = query.trim();
+  const currentSearch = searchResult?.term === term ? searchResult : null;
+  const visible = currentSearch && "candidates" in currentSearch ? currentSearch.candidates : null;
 
   useEffect(() => {
     let active = true;
@@ -39,6 +44,28 @@ export function ReviewerPresets({ page, login }: { page: GithubPage; login: stri
     };
   }, [key]);
 
+  useEffect(() => {
+    if (!editing) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const timer = window.setTimeout(
+      async () => {
+        try {
+          const candidates = await fetchReviewers(page, signal, term);
+          if (!signal.aborted) setSearchResult({ term, candidates });
+        } catch {
+          if (!signal.aborted)
+            setSearchResult({ term, error: "Could not load reviewers from GitHub." });
+        }
+      },
+      term ? 250 : 0,
+    );
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [editing, page, term]);
+
   async function run(action: (signal: AbortSignal) => Promise<void>) {
     if (pending.current) return;
     const controller = new AbortController();
@@ -58,12 +85,9 @@ export function ReviewerPresets({ page, login }: { page: GithubPage; login: stri
 
   function openEditor(preset?: SavedPreset) {
     setQuery("");
-    setCandidates(null);
+    setSearchResult(null);
+    setMessage("");
     setEditor(preset ?? { id: crypto.randomUUID(), name: "", reviewers: [] });
-    void run(async (signal) => {
-      const reviewers = await fetchReviewers(page, signal);
-      if (!signal.aborted) setCandidates(reviewers);
-    });
   }
 
   async function write(update: (items: SavedPreset[]) => SavedPreset[]) {
@@ -74,11 +98,6 @@ export function ReviewerPresets({ page, login }: { page: GithubPage; login: stri
   }
 
   const formatted = editor && newPreset(editor.name, editor.reviewers);
-  const normalizedQuery = query.trim().toLowerCase();
-  const visible = candidates?.filter(
-    ({ login: user, name }) =>
-      user.toLowerCase().includes(normalizedQuery) || name.toLowerCase().includes(normalizedQuery),
-  );
 
   return (
     <section className="presets" aria-label="Reviewer presets">
@@ -183,7 +202,7 @@ export function ReviewerPresets({ page, login }: { page: GithubPage; login: stri
             />
           </label>
           <label>
-            Filter reviewers
+            Search reviewers
             <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
           </label>
           <small>
@@ -192,7 +211,12 @@ export function ReviewerPresets({ page, login }: { page: GithubPage; login: stri
           </small>
           <div className="candidates">
             {message && <p role="status">{message}</p>}
-            {busy && !candidates && <p role="status">Loading reviewers…</p>}
+            {!currentSearch && (
+              <p role="status">{term ? "Searching GitHub…" : "Loading reviewers…"}</p>
+            )}
+            {currentSearch && "error" in currentSearch && (
+              <p role="status">{currentSearch.error}</p>
+            )}
             {visible?.length === 0 && <p>No matching reviewers.</p>}
             {visible?.map(({ login: user, name }) => (
               <label className="candidate" key={user}>

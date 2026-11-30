@@ -1,5 +1,5 @@
-import { githubPage, type GithubPage } from "./page";
-import { planReviewRequests } from "../features/reviewer-presets/presets";
+import { githubPage, type GithubPage } from "./page.ts";
+import { planReviewRequests } from "../features/reviewer-presets/presets.ts";
 
 const triggerSelector =
   'button[data-telemetry-action="pull_requests.reviewers.open"][aria-haspopup="dialog"]';
@@ -20,12 +20,21 @@ export function githubLogin() {
 
 export type Reviewer = { login: string; name: string };
 
-export async function fetchReviewers(page: GithubPage, signal: AbortSignal): Promise<Reviewer[]> {
-  const response = await fetch(`/${page.repository}/pull/${page.number}/page_data/reviewers`, {
-    headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest" },
-    credentials: "same-origin",
-    signal,
-  });
+export async function fetchReviewers(
+  page: GithubPage,
+  signal: AbortSignal,
+  query = "",
+): Promise<Reviewer[]> {
+  const term = query.trim().replace(/^@/u, "");
+  const search = term ? `?q=${encodeURIComponent(term)}` : "";
+  const response = await fetch(
+    `/${page.repository}/pull/${page.number}/page_data/reviewers${search}`,
+    {
+      headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest" },
+      credentials: "same-origin",
+      signal,
+    },
+  );
   if (!response.ok || response.redirected)
     throw new Error("GitHub could not load eligible reviewers.");
   const { availableReviewers } = await response.json();
