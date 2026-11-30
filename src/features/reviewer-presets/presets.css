@@ -122,7 +122,7 @@ form > label > input {
 }
 
 .saved-presets {
-  block-size: 6.5rem;
+  max-block-size: 32rem;
 }
 
 .candidates {
