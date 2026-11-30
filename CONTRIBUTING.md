@@ -17,9 +17,7 @@ For interfaces that fetch data, reserve space for the result before fetching. Ke
 
 ## Extension versions
 
-Chrome shows `0.1.N`, where `N` counts the commits along the first-parent history of the revision being built. Every merge or direct commit to `main` advances the number automatically. CI checks the version that WXT wrote to the Chrome manifest and rejects builds whose version is equal to or lower than the base revision's.
-
-Build from a full Git clone. If you used a shallow clone, run `git fetch --unshallow` once. When updating a local installation, pull the latest `main`, run `npm ci` and `npm run build`, then reload RepoFit on `chrome://extensions`. Rebuilding the same commit keeps the same number, including when you have uncommitted edits. Branches with the same first-parent commit count can share a number.
+The version in `package.json` is the version Chrome displays. To update a local installation, pull the latest `main`, run `npm ci` and `npm run build`, then reload RepoFit on `chrome://extensions`.
 
 ## Send a pull request
 
