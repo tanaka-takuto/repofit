@@ -3,14 +3,21 @@ import { useEffect, useState } from "react";
 import type { GithubPage } from "../../github/page";
 import { markdownLink } from "./markdown-link";
 
-const label = "Copy Markdown link";
 const feedback = {
   idle: { icon: CopyIcon, text: "" },
-  copied: { icon: CheckIcon, text: "Copied Markdown link" },
+  copied: { icon: CheckIcon },
   failed: { icon: AlertIcon, text: "Could not copy. Try again." },
 };
 
-export function CopyMarkdownLink({ page, title }: { page: GithubPage; title: Element }) {
+export function CopyMarkdownButton({
+  label,
+  copied,
+  markdown,
+}: {
+  label: string;
+  copied: string;
+  markdown: () => string;
+}) {
   const [status, setStatus] = useState<keyof typeof feedback>("idle");
   const [alignEnd, setAlignEnd] = useState(false);
 
@@ -27,18 +34,17 @@ export function CopyMarkdownLink({ page, title }: { page: GithubPage; title: Ele
 
   async function copy(button: HTMLButtonElement) {
     alignTooltip(button);
-    const heading = title.textContent?.trim();
     setStatus("idle");
     try {
-      if (!heading || !title.isConnected) throw new Error("The page title is unavailable.");
-      await navigator.clipboard.writeText(markdownLink(page, heading));
+      await navigator.clipboard.writeText(markdown());
       setStatus("copied");
     } catch {
       setStatus("failed");
     }
   }
 
-  const { icon: Icon, text } = feedback[status];
+  const Icon = feedback[status].icon;
+  const text = status === "copied" ? copied : feedback[status].text;
   return (
     <div className="control" data-align-end={alignEnd} data-status={status}>
       <button
@@ -57,5 +63,19 @@ export function CopyMarkdownLink({ page, title }: { page: GithubPage; title: Ele
         {text}
       </span>
     </div>
+  );
+}
+
+export function CopyMarkdownLink({ page, title }: { page: GithubPage; title: Element }) {
+  return (
+    <CopyMarkdownButton
+      label="Copy Markdown link"
+      copied="Copied Markdown link"
+      markdown={() => {
+        const heading = title.textContent?.trim();
+        if (!heading || !title.isConnected) throw new Error("The page title is unavailable.");
+        return markdownLink(page, heading);
+      }}
+    />
   );
 }

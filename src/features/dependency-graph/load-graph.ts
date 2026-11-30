@@ -24,7 +24,12 @@ export type DependencyGraph = {
   focus: GraphNode;
   groups: { kind: Relation; nodes: GraphNode[] }[];
   siblingLinks: { issueId: string; pullId: string }[];
-  stack?: { number?: number; entries: { position: number; node: GraphNode }[] };
+  stack?: {
+    number?: number;
+    baseBranch?: string;
+    complete: boolean;
+    entries: { position: number; node: GraphNode }[];
+  };
   incomplete: boolean;
 };
 
@@ -369,17 +374,31 @@ export async function loadDependencyGraph(
     }),
     available(async () => {
       const data = (await read(`${path}/page_data/stacks`)) as {
-        stack?: null | { number?: number; size?: number; pulls?: (Item | null)[] };
+        stack?: null | {
+          number?: number;
+          baseBranch?: string;
+          size?: number;
+          pulls?: (Item | null)[];
+        };
       };
       if (data.stack === null) return;
       if (!Array.isArray(data.stack?.pulls))
         throw new Error("GitHub did not return the pull request stack.");
-      if ((data.stack.size ?? 0) > data.stack.pulls.length) incomplete = true;
       const entries = data.stack.pulls.flatMap((value, i) =>
         nodes([value], "pull", page.repository).map((node) => ({ position: i + 1, node })),
       );
-      if (!entries.some(({ node }) => node.id === focus.id)) incomplete = true;
-      stack = { number: data.stack.number, entries };
+      const ids = new Set(entries.map(({ node }) => node.id));
+      const complete =
+        ids.has(focus.id) &&
+        ids.size === data.stack.pulls.length &&
+        (data.stack.size === undefined || data.stack.size === ids.size);
+      if (!complete) incomplete = true;
+      stack = {
+        number: data.stack.number,
+        baseBranch: typeof data.stack.baseBranch === "string" ? data.stack.baseBranch : undefined,
+        entries,
+        complete,
+      };
       publish();
     }),
   ]);

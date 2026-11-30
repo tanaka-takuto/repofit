@@ -13,7 +13,7 @@ const pull = {
 };
 const empty = { nodes: [], pageInfo: { hasNextPage: false } };
 
-function html(item, label, status, payload) {
+function html(item, label, status, payload, showStack = false) {
   return `<!doctype html><html lang="en">
 <meta charset="utf-8"><title>${item.title}</title>
 <style>
@@ -34,8 +34,19 @@ function html(item, label, status, payload) {
   <strong>tanaka-takuto / repofit</strong>
   <header class="gh-header">
     <h1><span class="js-issue-title">${item.title}</span> #${item.number}</h1>
+    ${
+      showStack
+        ? `
+      <div style="display:flex;align-items:center;gap:8px">
+        <strong class="State" data-status="${status}">${label}</strong>
+        <div style="display:flex;align-items:center">
+          <button type="button" data-telemetry-action="pull_requests.stack.open_navigation" aria-label="Navigate pull request stack, position 1 of 2">▤</button>
+        </div>
+      </div>`
+        : ""
+    }
     <div class="gh-header-meta">
-      <strong class="State" data-status="${status}">${label}</strong>
+      ${showStack ? "" : `<strong class="State" data-status="${status}">${label}</strong>`}
     </div>
   </header>
   ${item === pull ? '<nav aria-label="Pull request navigation">Conversation</nav>' : ""}
@@ -155,6 +166,20 @@ export async function captureDiscussion(page, output) {
 }
 
 async function captureStack(page, output) {
+  await page.route(github + pullPath, (route) =>
+    route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      body: html(
+        pull,
+        "Merged",
+        "pullMerged",
+        {
+          pullRequestsLayoutRoute: { pullRequest: pull },
+        },
+        true,
+      ),
+    }),
+  );
   const stacked = {
     id: "pull-39",
     number: 39,
@@ -169,8 +194,11 @@ async function captureStack(page, output) {
     state: "OPEN",
     url: repository + "/pull/40",
   };
+  let size = 2;
   await page.route(github + pullPath + "/page_data/stacks", (route) =>
-    route.fulfill({ json: { stack: { number: 1, pulls: [pull, stacked] } } }),
+    route.fulfill({
+      json: { stack: { number: 1, baseBranch: "main", size, pulls: [stacked, pull] } },
+    }),
   );
   await page.route(github + issuePath + "/closed_by_pull_requests_references.json*", (route) =>
     route.fulfill({
@@ -214,5 +242,35 @@ async function captureStack(page, output) {
   assert.equal(endpoints.length, 2);
   assert.ok(endpoints.every(({ fromIssue }) => fromIssue));
   assert.equal(endpoints.filter(({ toStack }) => toStack).length, 1);
-  await graph.screenshot({ path: join(output, "pull-request-stack.png"), animations: "disabled" });
+  const native = page.getByRole("button", { name: /Navigate pull request stack/ });
+  await native.waitFor();
+  const copy = page.getByRole("button", { name: "Copy stack as Markdown", exact: true });
+  await copy.waitFor();
+  assert.ok(
+    await native.evaluate((button) => button.nextElementSibling?.tagName === "REPOFIT-STACK-COPY"),
+    "The stack copy button must be next to GitHub's stack control",
+  );
+  assert.equal(
+    await graph.getByRole("button", { name: "Copy stack as Markdown", exact: true }).count(),
+    0,
+  );
+  await page.locator(".gh-header").screenshot({
+    path: join(output, "pull-request-stack.png"),
+    animations: "disabled",
+  });
+  await page.locator("repofit-dependency-graph summary").click();
+  await graph.waitFor({ state: "hidden" });
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: github });
+  await copy.click();
+  await page.getByRole("status").filter({ hasText: "Copied stack as Markdown" }).waitFor();
+  assert.equal(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    "**Stack merge order**\n\nBase: `main`\n\n" +
+      `1. [#38 ${pull.title}](${github}${pullPath})\n` +
+      `2. [#39 ${stacked.title}](${github}${stacked.url})`,
+  );
+  size = 3;
+  await openDiscussionGraph(page, pullPath);
+  await stackedCard.waitFor();
+  assert.equal(await copy.count(), 0, "An incomplete stack must not offer to copy all its PRs");
 }
