@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { issuePath, openGithubPage, pullPath } from "./browser.mjs";
+import { github, issuePath, openGithubPage, pullPath, repository } from "./browser.mjs";
 
 const title = "Add pinned paths with optional descriptions";
 const issue = { id: "issue-37", number: 37, title, state: "CLOSED", url: issuePath };
@@ -151,4 +151,68 @@ export async function captureDiscussion(page, output) {
       });
     }
   }
+  await captureStack(page, output);
+}
+
+async function captureStack(page, output) {
+  const stacked = {
+    id: "pull-39",
+    number: 39,
+    title: "Wire up the pinned path editor",
+    state: "OPEN",
+    url: repository + "/pull/39",
+  };
+  const independent = {
+    id: "pull-40",
+    number: 40,
+    title: "Document pinned paths",
+    state: "OPEN",
+    url: repository + "/pull/40",
+  };
+  await page.route(github + pullPath + "/page_data/stacks", (route) =>
+    route.fulfill({ json: { stack: { number: 1, pulls: [pull, stacked] } } }),
+  );
+  await page.route(github + issuePath + "/closed_by_pull_requests_references.json*", (route) =>
+    route.fulfill({
+      json: {
+        data: { node: { closedByPullRequestsReferences: { nodes: [pull, stacked, independent] } } },
+      },
+    }),
+  );
+  await page.setViewportSize({ width: 1140, height: 900 });
+  const graph = await openDiscussionGraph(page, pullPath);
+  const stackedCard = graph
+    .getByRole("region", { name: "Pull request stack" })
+    .getByRole("link", { name: /#39/ });
+  await stackedCard.waitFor();
+  assert.equal(await graph.getByRole("link", { name: /#39/ }).count(), 1);
+  await graph
+    .getByRole("list", { name: "Sibling pull requests" })
+    .getByRole("link", { name: /#40/ })
+    .waitFor();
+
+  const endpoints = await graph.locator(".graph-map").evaluate(
+    (map, urls) => {
+      const origin = map.getBoundingClientRect();
+      const issue = map.querySelector(`[href="${urls.issue}"]`).getBoundingClientRect();
+      const stacked = map.querySelector(`[href="${urls.stacked}"]`).getBoundingClientRect();
+      return [...map.querySelectorAll('path[data-relation="siblings"]')].map((path) => {
+        const start = path.getPointAtLength(0);
+        const end = path.getPointAtLength(path.getTotalLength());
+        return {
+          fromIssue:
+            Math.abs(start.x + origin.left - issue.right) < 1 &&
+            Math.abs(start.y + origin.top - (issue.top + issue.height / 2)) < 1,
+          toStack:
+            Math.abs(end.x + origin.left - stacked.left) < 1 &&
+            Math.abs(end.y + origin.top - (stacked.top + stacked.height / 2)) < 1,
+        };
+      });
+    },
+    { issue: github + issuePath, stacked: github + stacked.url },
+  );
+  assert.equal(endpoints.length, 2);
+  assert.ok(endpoints.every(({ fromIssue }) => fromIssue));
+  assert.equal(endpoints.filter(({ toStack }) => toStack).length, 1);
+  await graph.screenshot({ path: join(output, "pull-request-stack.png"), animations: "disabled" });
 }

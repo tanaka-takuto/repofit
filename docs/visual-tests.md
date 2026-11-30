@@ -1,12 +1,14 @@
 # Screenshot and visual checks
 
-[Quality checks](https://github.com/tanaka-takuto/repofit/actions/workflows/quality.yml) runs the **Visual regression** job on PRs and pushes to `main`. The job builds the extension, takes four screenshots, and fails when the rendered images differ from the Git-tracked baselines.
+[Quality checks](https://github.com/tanaka-takuto/repofit/actions/workflows/quality.yml) runs the **Visual regression** job on PRs and pushes to `main`. The job builds the extension, takes six screenshots, and fails when the rendered images differ from the Git-tracked baselines.
 
-| Screen    | What the screenshot covers                                                   |
-| --------- | ---------------------------------------------------------------------------- |
-| Code      | Saved paths and descriptions, plus the description editor at 390 px          |
-| Issue #37 | Completed issue frame, Markdown link button, and the graph linking to PR #38 |
-| PR #38    | Merged PR frame, Markdown link button, and the graph linking to Issue #37    |
+| Screen             | What the screenshot covers                                                   |
+| ------------------ | ---------------------------------------------------------------------------- |
+| Code               | Saved paths and descriptions, plus the description editor at 390 px          |
+| Issue #37          | Completed issue frame, Markdown link button, and the graph linking to PR #38 |
+| PR #38             | Merged PR frame, Markdown link button, and the graph linking to Issue #37    |
+| PR review comments | Comment copy controls beside the native options menu                         |
+| PR stack           | Sibling PR arrows to cards both inside and outside the stack                 |
 
 The browser runs the built extension on fixed HTML and relationship responses. The Issue and PR fixtures use the public titles, states, and relationship from RepoFit. Fixed inputs make the comparison independent of live GitHub refreshes and network availability.
 

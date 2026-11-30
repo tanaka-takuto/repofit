@@ -189,6 +189,8 @@ test("deduplicates siblings, keeps the full native stack and marks failed data a
               closedByPullRequestsReferences: {
                 edges: [
                   { node },
+                  { node: item("pull", 8) },
+                  { node: item("pull", 8, "org/tool") },
                   { node: item("pull", 20, "org/tool") },
                   { node: item("pull", 20, "org/tool") },
                 ],
@@ -200,7 +202,12 @@ test("deduplicates siblings, keeps the full native stack and marks failed data a
           data: {
             node: {
               closedByPullRequestsReferences: {
-                edges: [{ node }, { node: item("pull", 20, "org/tool") }, { node: null }],
+                edges: [
+                  { node },
+                  { node: item("pull", 8) },
+                  { node: item("pull", 20, "org/tool") },
+                  { node: null },
+                ],
               },
             },
           },
@@ -210,15 +217,27 @@ test("deduplicates siblings, keeps the full native stack and marks failed data a
     ),
   );
   assert.deepEqual(
-    graph.groups.find((g) => g.kind === "siblings")?.nodes.map((n) => n.number),
-    [20],
+    graph.groups.find((g) => g.kind === "siblings")?.nodes.map((n) => n.id),
+    ["https://github.com/org/tool/pull/8", "https://github.com/org/tool/pull/20"],
   );
   assert.equal(graph.stack?.entries.length, 12);
   assert.equal(graph.stack?.entries[3]?.node.id, graph.focus.id);
   assert.deepEqual(graph.siblingLinks, [
     {
       issueId: "https://github.com/acme/widgets/issues/2",
+      pullId: "https://github.com/acme/widgets/pull/8",
+    },
+    {
+      issueId: "https://github.com/acme/widgets/issues/2",
+      pullId: "https://github.com/org/tool/pull/8",
+    },
+    {
+      issueId: "https://github.com/acme/widgets/issues/2",
       pullId: "https://github.com/org/tool/pull/20",
+    },
+    {
+      issueId: "https://github.com/org/tool/issues/3",
+      pullId: "https://github.com/acme/widgets/pull/8",
     },
     {
       issueId: "https://github.com/org/tool/issues/3",

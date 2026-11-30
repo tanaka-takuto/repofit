@@ -94,6 +94,7 @@ function GraphView({ graph, loading }: { graph: Graph; loading: boolean }) {
     ({ kind }) => kind !== "siblings" && !upstream.some((group) => group.kind === kind),
   );
   const siblings = groups.filter(({ kind }) => kind === "siblings");
+  const siblingIds = new Set(siblingLinks.map(({ pullId }) => pullId));
   const card = <NodeCard node={focus} repository={focus.repository} current />;
 
   useLayoutEffect(() => {
@@ -101,27 +102,22 @@ function GraphView({ graph, loading }: { graph: Graph; loading: boolean }) {
     const current = layout?.querySelector<HTMLElement>("[aria-current='page']");
     if (!layout || !current) return;
     const cards = [...layout.querySelectorAll<HTMLElement>(".node")];
-    const siblingCards = new Map<string | undefined, HTMLElement>();
-    const linkedIssueCards = new Map<string | undefined, HTMLElement>();
+    const cardsById = new Map(cards.map((node) => [node.dataset.nodeId, node]));
     const links: { kind: Edge["kind"]; from: HTMLElement; to: HTMLElement; label?: string }[] = [];
     for (const node of cards) {
       const relation = node.dataset.edgeRelation as Relation | undefined;
-      if (relation === "siblings") {
-        siblingCards.set(node.dataset.nodeId, node);
-      } else if (relation) {
-        const upstream = Boolean(node.closest(".upstream"));
-        links.push({
-          kind: relation,
-          from: upstream ? node : current,
-          to: upstream ? current : node,
-          label: node.dataset.edgeLabel,
-        });
-        if (relation === "linkedIssues") linkedIssueCards.set(node.dataset.nodeId, node);
-      }
+      if (!relation || relation === "siblings") continue;
+      const upstream = Boolean(node.closest(".upstream"));
+      links.push({
+        kind: relation,
+        from: upstream ? node : current,
+        to: upstream ? current : node,
+        label: node.dataset.edgeLabel,
+      });
     }
     for (const { issueId, pullId } of siblingLinks) {
-      const from = linkedIssueCards.get(issueId);
-      const to = siblingCards.get(pullId);
+      const from = cardsById.get(issueId);
+      const to = cardsById.get(pullId);
       if (from && to) links.push({ kind: "siblings", from, to });
     }
     const incoming = links.filter(({ to }) => to === current);
@@ -239,7 +235,11 @@ function GraphView({ graph, loading }: { graph: Graph; loading: boolean }) {
                       {node.id === focus.id ? (
                         card
                       ) : (
-                        <NodeCard node={node} repository={focus.repository} />
+                        <NodeCard
+                          node={node}
+                          repository={focus.repository}
+                          relations={siblingIds.has(node.id) ? ["siblings"] : undefined}
+                        />
                       )}
                     </li>
                   ))}
