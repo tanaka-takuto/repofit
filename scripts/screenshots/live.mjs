@@ -15,7 +15,11 @@ try {
   await page.getByRole("textbox", { name: "Description" }).fill("Dependencies and build commands");
   await page.getByRole("button", { name: "Save description" }).click();
   await page.getByRole("textbox", { name: "Description" }).waitFor({ state: "hidden" });
-  await page.getByText("Dependencies and build commands", { exact: true }).waitFor();
+  await page
+    .getByRole("region", { name: "Pinned paths" })
+    .locator(".pin-description")
+    .filter({ hasText: "Dependencies and build commands" })
+    .waitFor();
   await page.mouse.move(0, 0);
   await page.screenshot({ path: join(output, "code.png"), animations: "disabled" });
   const toolbar = await page.locator("repofit-code-tools").boundingBox();
