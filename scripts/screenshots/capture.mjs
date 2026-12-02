@@ -30,6 +30,27 @@ function codePage(path, content) {
     .replace("{{PAYLOAD}}", JSON.stringify({ payload }));
 }
 
+async function verifyPinnedMenu(page) {
+  const menu = page.locator("repofit-code-tools .pin-menu");
+  for (const open of [false, true]) {
+    const faded = await menu.evaluate(async (panel, open) => {
+      const before = getComputedStyle(panel).opacity;
+      panel.togglePopover(open);
+      await new Promise(requestAnimationFrame);
+      const fade = panel
+        .getAnimations()
+        .find((animation) => animation.transitionProperty === "opacity");
+      if (!fade) return false;
+      fade.currentTime = fade.effect.getTiming().duration / 2;
+      const opacity = Number(getComputedStyle(panel).opacity);
+      const isRendered = getComputedStyle(panel).display !== "none";
+      await Promise.allSettled(panel.getAnimations().map((animation) => animation.finished));
+      return Number(before) === Number(!open) && isRendered && opacity > 0 && opacity < 1;
+    }, open);
+    assert.ok(faded, `Pinned paths must fade while ${open ? "opening" : "closing"}`);
+  }
+}
+
 await mkdir(output, { recursive: true });
 
 // Keep the GitHub origin for the content script and serve every demo response locally.
@@ -80,6 +101,7 @@ try {
   );
   await page.mouse.move(0, 0);
   await page.screenshot({ path: join(output, "pinned-paths.png"), animations: "disabled" });
+  await verifyPinnedMenu(page);
 
   await page.setViewportSize({ width: 390, height: 420 });
   await menu.getByRole("button", { name: `Edit description for ${filePath}` }).click();
@@ -97,6 +119,34 @@ try {
   );
   await page.mouse.move(0, 0);
   await page.screenshot({ path: join(output, "pin-description.png"), animations: "disabled" });
+
+  const pinTrigger = page.getByRole("button", { name: "Pinned paths" });
+  await page.mouse.click(1, 1);
+  await menu.waitFor({ state: "hidden" });
+  await pinTrigger.click();
+  await menu.waitFor();
+  assert.equal(await description.count(), 0, "Reopening the menu must reset the editor");
+  await menu.getByRole("button", { name: `Edit description for ${filePath}` }).click();
+  await description.press("Escape");
+  await menu.waitFor({ state: "hidden" });
+  assert.ok(
+    await page
+      .locator("repofit-code-tools .pin-menu")
+      .evaluate((panel) => !panel.contains(panel.getRootNode().activeElement)),
+    "Focus must leave the closed menu",
+  );
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  try {
+    await pinTrigger.click();
+    await menu.waitFor();
+    assert.equal(await menu.evaluate((panel) => panel.getAnimations().length), 0);
+    await pinTrigger.press("Escape");
+    await menu.waitFor({ state: "hidden" });
+  } finally {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+  }
+
   await page.setViewportSize({ width: 900, height: 540 });
   await captureDiscussion(page, output);
   await verifyIssueSuggestions(page);
