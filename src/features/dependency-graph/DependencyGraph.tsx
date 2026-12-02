@@ -376,84 +376,83 @@ export function DependencyGraph({ session }: { session: ReturnType<typeof create
         )}
         <ChevronRightIcon className="chevron" size={16} aria-hidden="true" />
       </summary>
-      {open && (
-        <div
-          className="graph-content"
-          role="region"
-          aria-label="Dependency graph"
-          aria-busy={pending}
-        >
-          <div className="graph-toolbar">
-            <div className="graph-controls">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={hideClosed}
-                  onChange={(event) => setHideClosed(event.currentTarget.checked)}
-                />
-                Hide closed
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={showReferences}
-                  onChange={(event) => {
-                    setReferences(null);
-                    setReferenceNodes([]);
-                    setReferenceError(false);
-                    setShowReferences(event.currentTarget.checked);
-                  }}
-                />
-                Show references
-              </label>
-            </div>
-            {(hasArrows || hasReferences) && (
-              <ul className="legend" role="list" aria-label="Arrow legend">
-                {hasArrows && (
-                  <>
-                    <li>
-                      <ArrowRightIcon size={16} aria-hidden="true" /> Related
-                    </li>
-                    <li className="blocking">
-                      <ArrowRightIcon size={16} aria-hidden="true" /> Blocking
-                    </li>
-                  </>
-                )}
-                {hasReferences && (
-                  <li>
-                    <span className="reference-line" aria-hidden="true" /> Reference
-                  </li>
-                )}
-              </ul>
-            )}
+      <div
+        className="graph-content"
+        role="region"
+        aria-label="Dependency graph"
+        aria-busy={pending}
+        inert={!open}
+      >
+        <div className="graph-toolbar">
+          <div className="graph-controls">
+            <label>
+              <input
+                type="checkbox"
+                checked={hideClosed}
+                onChange={(event) => setHideClosed(event.currentTarget.checked)}
+              />
+              Hide closed
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={showReferences}
+                onChange={(event) => {
+                  setReferences(null);
+                  setReferenceNodes([]);
+                  setReferenceError(false);
+                  setShowReferences(event.currentTarget.checked);
+                }}
+              />
+              Show references
+            </label>
           </div>
-          {visible && (
-            <GraphView
-              graph={visible}
-              loading={loading}
-              hideClosed={hideClosed}
-              motionKey={motionKey}
-              onEntranceChange={setEntering}
-            />
+          {(hasArrows || hasReferences) && (
+            <ul className="legend" role="list" aria-label="Arrow legend">
+              {hasArrows && (
+                <>
+                  <li>
+                    <ArrowRightIcon size={16} aria-hidden="true" /> Related
+                  </li>
+                  <li className="blocking">
+                    <ArrowRightIcon size={16} aria-hidden="true" /> Blocking
+                  </li>
+                </>
+              )}
+              {hasReferences && (
+                <li>
+                  <span className="reference-line" aria-hidden="true" /> Reference
+                </li>
+              )}
+            </ul>
           )}
-          {showReferences &&
-            !error &&
-            (referenceError ? (
-              <p role="status">GitHub could not load references.</p>
-            ) : references?.partial ? (
-              <p role="status">Some references may be missing in this session.</p>
-            ) : null)}
-          {error && (
-            <div className="message">
-              <p role="alert">{error}</p>
-              <button type="button" onClick={session.retry}>
-                Retry
-              </button>
-            </div>
-          )}
-          {loading && !graph && <div className="graph-placeholder" aria-hidden="true" />}
         </div>
-      )}
+        {visible && (
+          <GraphView
+            graph={visible}
+            loading={loading}
+            hideClosed={hideClosed}
+            motionKey={motionKey}
+            onEntranceChange={setEntering}
+          />
+        )}
+        {showReferences &&
+          !error &&
+          (referenceError ? (
+            <p role="status">GitHub could not load references.</p>
+          ) : references?.partial ? (
+            <p role="status">Some references may be missing in this session.</p>
+          ) : null)}
+        {error && (
+          <div className="message">
+            <p role="alert">{error}</p>
+            <button type="button" onClick={session.retry}>
+              Retry
+            </button>
+          </div>
+        )}
+        {loading && !graph && <div className="graph-placeholder" aria-hidden="true" />}
+      </div>
     </details>
   );
 }
