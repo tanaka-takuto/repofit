@@ -190,8 +190,8 @@ export function CodeTools({
         popover="auto"
         role="region"
         aria-label="Pinned paths"
-        onToggle={(event) => {
-          if (!event.currentTarget.matches(":popover-open")) {
+        onBeforeToggle={(event) => {
+          if (event.newState === "open") {
             setEditing(null);
             setPinError("");
           }

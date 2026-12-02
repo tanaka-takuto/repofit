@@ -70,6 +70,28 @@ button:disabled {
   box-shadow: var(--shadow-floating-small, 0 3px 12px #1f232826);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  @supports (transition-behavior: allow-discrete) and (interactivity: inert) {
+    .pin-menu {
+      opacity: 0;
+      interactivity: inert;
+      transition:
+        opacity 160ms ease-out,
+        display 160ms allow-discrete,
+        overlay 160ms allow-discrete;
+    }
+
+    .pin-menu:popover-open {
+      opacity: 1;
+      interactivity: auto;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+  }
+}
+
 @supports (position-area: block-end span-inline-end) {
   .pin-menu {
     position: fixed;
