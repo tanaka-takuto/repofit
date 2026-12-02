@@ -12,6 +12,7 @@ export function ReviewerPresets({ page, login }: { page: GithubPage; login: stri
   const key = `local:reviewerPresets:${login}:${page.repository.toLowerCase()}` as const;
   const [savedPresets, setPresets] = useState<SavedPreset[] | null>(null);
   const [editor, setEditor] = useState<Editor | null>(null);
+  const [hasOpenedEditor, setHasOpenedEditor] = useState(false);
   const [query, setQuery] = useState("");
   const [searchResult, setSearchResult] = useState<SearchResult | null>(null);
   const [message, setMessage] = useState("");
@@ -87,6 +88,7 @@ export function ReviewerPresets({ page, login }: { page: GithubPage; login: stri
     setQuery("");
     setSearchResult(null);
     setMessage("");
+    setHasOpenedEditor(true);
     setEditor(preset ?? { id: crypto.randomUUID(), name: "", reviewers: [] });
   }
 
@@ -100,7 +102,11 @@ export function ReviewerPresets({ page, login }: { page: GithubPage; login: stri
   const formatted = editor && newPreset(editor.name, editor.reviewers);
 
   return (
-    <section className="presets" aria-label="Reviewer presets">
+    <section
+      className="presets"
+      aria-label="Reviewer presets"
+      data-editor-opened={hasOpenedEditor || undefined}
+    >
       <div className="heading">
         <h3>Reviewer presets</h3>
         {!editor && (

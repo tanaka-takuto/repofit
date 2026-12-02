@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { openBrowser } from "./browser.mjs";
 import { captureDiscussion, discussionResponses } from "./discussion.mjs";
 import { verifyIssueSuggestions } from "./issue-suggestions.mjs";
+import { verifyReviewerPresets } from "./sidebar.mjs";
 
 const origin = "https://github.com";
 const repository = "/example-labs/atlas";
@@ -150,6 +151,7 @@ try {
   await page.setViewportSize({ width: 900, height: 540 });
   await captureDiscussion(page, output);
   await verifyIssueSuggestions(page);
+  await verifyReviewerPresets(page);
 } finally {
   await context.close();
 }
