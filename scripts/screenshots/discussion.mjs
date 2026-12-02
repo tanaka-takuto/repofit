@@ -529,8 +529,28 @@ async function captureStack(page, output) {
       `[2] [#39 ${stacked.title}](${github}${stacked.url})`,
   );
   size = 3;
+  stacked.isDraft = true;
   await openDiscussionGraph(page, pullPath);
   await stackedCard.waitFor();
   assert.equal(await copy.count(), 0, "An incomplete stack must not offer to copy all its PRs");
+  assert.equal(await stackedCard.getAttribute("data-state"), "draft");
+  const statusColors = () =>
+    stackedCard.evaluate((card) => ({
+      icon: getComputedStyle(card.querySelector("svg")).color,
+      border: getComputedStyle(card).borderInlineStartColor,
+    }));
+  assert.deepEqual(await statusColors(), {
+    icon: "rgb(89, 99, 110)",
+    border: "rgb(89, 99, 110)",
+  });
+  const theme = await page.addStyleTag({ content: ":root { --fgColor-draft: #9198a1; }" });
+  try {
+    assert.deepEqual(await statusColors(), {
+      icon: "rgb(145, 152, 161)",
+      border: "rgb(145, 152, 161)",
+    });
+  } finally {
+    await theme.evaluate((style) => style.remove());
+  }
   await page.unroute(github + issuePath + "/closed_by_pull_requests_references.json*");
 }

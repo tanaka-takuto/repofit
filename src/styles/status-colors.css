@@ -11,7 +11,7 @@
 }
 
 [data-state="draft"] {
-  --status-color: var(--fgColor-attention, #9a6700);
+  --status-color: var(--fgColor-draft, var(--fgColor-muted, #59636e));
 }
 
 [data-state="merged"],
