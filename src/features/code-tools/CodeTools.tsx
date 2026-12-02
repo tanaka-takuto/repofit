@@ -50,7 +50,7 @@ export function CodeTools({
     type: "pin" | "copy" | "copied";
     text: string;
   } | null>(null);
-  const [editing, setEditing] = useState<PinnedPath | null>(null);
+  const [editor, setEditor] = useState<{ pin: PinnedPath; open: boolean } | null>(null);
   const [description, setDescription] = useState("");
   const [pinError, setPinError] = useState("");
   const pinMenuId = useId();
@@ -103,8 +103,8 @@ export function CodeTools({
   }, [feedback]);
 
   useEffect(() => {
-    if (editing) descriptionField.current?.focus();
-  }, [editing]);
+    if (editor?.open) descriptionField.current?.focus();
+  }, [editor]);
 
   async function updatePins(change: (current: PinnedPath[]) => PinnedPath[]) {
     if (writing.current) return null;
@@ -130,8 +130,12 @@ export function CodeTools({
   }
 
   function editDescription(pin: PinnedPath) {
-    setEditing(pin);
+    setEditor({ pin, open: true });
     setDescription(pin.description ?? "");
+  }
+
+  function closeEditor() {
+    setEditor((current) => (current?.open ? { ...current, open: false } : current));
   }
 
   function removePin(pin: PinnedPath) {
@@ -157,7 +161,7 @@ export function CodeTools({
         samePin(item, pin) ? { ...item, description: text || undefined } : item,
       ),
     );
-    if (updated) setEditing(null);
+    if (updated) closeEditor();
   }
 
   async function copy() {
@@ -192,7 +196,7 @@ export function CodeTools({
         aria-label="Pinned paths"
         onBeforeToggle={(event) => {
           if (event.newState === "open") {
-            setEditing(null);
+            setEditor(null);
             setPinError("");
           }
         }}
@@ -206,7 +210,8 @@ export function CodeTools({
           <ul>
             {pins.map((pin) => {
               const Icon = pin.kind === "tree" ? FileDirectoryIcon : FileIcon;
-              const isEditing = editing !== null && samePin(editing, pin);
+              const hasEditor = editor !== null && samePin(editor.pin, pin);
+              const isEditing = hasEditor && editor.open;
               return (
                 <li key={`${pin.kind}:${pin.path}`}>
                   <div className="pin-info">
@@ -214,8 +219,15 @@ export function CodeTools({
                       <Icon size={16} aria-hidden="true" />
                       <span>{pin.path}</span>
                     </a>
-                    {pin.description && !isEditing && (
-                      <p className="pin-description">{pin.description}</p>
+                    {pin.description && (
+                      <div
+                        className="pin-disclosure"
+                        data-open={!isEditing || undefined}
+                        data-animate={hasEditor || undefined}
+                        inert={isEditing}
+                      >
+                        <p className="pin-description">{pin.description}</p>
+                      </div>
                     )}
                   </div>
                   <div className="pin-actions">
@@ -238,35 +250,42 @@ export function CodeTools({
                       <XIcon size={14} aria-hidden="true" />
                     </button>
                   </div>
-                  {isEditing && (
-                    <form
-                      className="pin-editor"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        void saveDescription(pin);
-                      }}
+                  {hasEditor && (
+                    <div
+                      className="pin-disclosure pin-editor-panel"
+                      data-open={isEditing || undefined}
+                      data-animate=""
+                      inert={!isEditing}
                     >
-                      <label>
-                        Description
-                        <textarea
-                          ref={descriptionField}
-                          rows={2}
-                          value={description}
-                          onChange={(event) => setDescription(event.currentTarget.value)}
-                          onKeyDown={(event) => {
-                            if (event.key !== "Escape") event.stopPropagation();
-                          }}
-                        />
-                      </label>
-                      <div>
-                        <button type="button" disabled={saving} onClick={() => setEditing(null)}>
-                          Cancel
-                        </button>
-                        <button type="submit" disabled={saving}>
-                          Save description
-                        </button>
-                      </div>
-                    </form>
+                      <form
+                        className="pin-editor"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          void saveDescription(pin);
+                        }}
+                      >
+                        <label>
+                          Description
+                          <textarea
+                            ref={descriptionField}
+                            rows={2}
+                            value={description}
+                            onChange={(event) => setDescription(event.currentTarget.value)}
+                            onKeyDown={(event) => {
+                              if (event.key !== "Escape") event.stopPropagation();
+                            }}
+                          />
+                        </label>
+                        <div>
+                          <button type="button" disabled={saving} onClick={closeEditor}>
+                            Cancel
+                          </button>
+                          <button type="submit" disabled={saving}>
+                            Save description
+                          </button>
+                        </div>
+                      </form>
+                    </div>
                   )}
                 </li>
               );

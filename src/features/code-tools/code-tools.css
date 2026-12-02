@@ -171,8 +171,44 @@ li a:hover span {
   color: var(--fgColor-muted, #59636e);
 }
 
-.pin-editor {
+.pin-editor-panel {
   grid-column: 1 / -1;
+}
+
+.pin-disclosure {
+  display: none;
+}
+
+.pin-disclosure[data-open] {
+  display: block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) and (transition-behavior: allow-discrete) {
+    .pin-disclosure[data-animate] {
+      block-size: 0;
+      opacity: 0;
+      overflow: clip;
+      interpolate-size: allow-keywords;
+      transition:
+        block-size 180ms ease-in-out,
+        opacity 180ms ease-out,
+        display 180ms allow-discrete;
+    }
+
+    .pin-disclosure[data-animate][data-open] {
+      block-size: auto;
+      opacity: 1;
+
+      @starting-style {
+        block-size: 0;
+        opacity: 0;
+      }
+    }
+  }
+}
+
+.pin-editor {
   padding: 2px 8px 8px;
 }
 
