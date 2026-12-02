@@ -425,8 +425,8 @@ async function captureStack(page, output) {
   assert.equal(
     await page.evaluate(() => navigator.clipboard.readText()),
     "**Stack merge order**\n\nBase: `main`\n\n" +
-      `1. [#38 ${pull.title}](${github}${pullPath})\n` +
-      `2. [#39 ${stacked.title}](${github}${stacked.url})`,
+      `[1] [#38 ${pull.title}](${github}${pullPath})\n` +
+      `[2] [#39 ${stacked.title}](${github}${stacked.url})`,
   );
   size = 3;
   await openDiscussionGraph(page, pullPath);
