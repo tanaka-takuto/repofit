@@ -52,6 +52,36 @@ async function verifyPinnedMenu(page) {
   }
 }
 
+async function verifyPinEditorMotion(menu) {
+  const cancel = menu.getByRole("button", { name: "Cancel" });
+  const edit = menu.getByRole("button", { name: `Edit description for ${filePath}` });
+  for (const [control, opening] of [
+    [cancel, false],
+    [edit, true],
+  ]) {
+    const sample = await control.evaluate(async (button) => {
+      const row = button.closest("li");
+      button.click();
+      await new Promise(requestAnimationFrame);
+      const panel = row.querySelector(".pin-editor-panel");
+      const transitions = panel?.getAnimations() ?? [];
+      const properties = transitions.map((animation) => animation.transitionProperty);
+      const height = transitions.find((animation) => animation.transitionProperty === "height");
+      if (!height) return { properties };
+      height.currentTime = height.effect.getTiming().duration / 2;
+      const intermediate = panel.getBoundingClientRect().height;
+      const full = panel.querySelector("form").getBoundingClientRect().height;
+      const inert = panel.inert;
+      await Promise.allSettled(panel.getAnimations().map((animation) => animation.finished));
+      return { properties, intermediate, full, inert };
+    });
+    assert.ok(
+      sample.inert === !opening && sample.intermediate > 0 && sample.intermediate < sample.full,
+      `The description editor must resize gradually while ${opening ? "opening" : "closing"}. ${JSON.stringify(sample)}`,
+    );
+  }
+}
+
 await mkdir(output, { recursive: true });
 
 // Keep the GitHub origin for the content script and serve every demo response locally.
@@ -76,6 +106,7 @@ try {
   page.setDefaultTimeout(8_000);
   const menu = page.getByRole("region", { name: "Pinned paths" });
   const description = menu.getByRole("textbox", { name: "Description" });
+  const savedDescriptions = menu.locator(".pin-description");
   const save = menu.getByRole("button", { name: "Save description" });
 
   await page.goto(folderUrl);
@@ -83,14 +114,14 @@ try {
   await description.fill("Architecture and on-call runbooks");
   await save.click();
   await description.waitFor({ state: "hidden" });
-  await menu.getByText("Architecture and on-call runbooks").waitFor();
+  await savedDescriptions.filter({ hasText: "Architecture and on-call runbooks" }).waitFor();
 
   await page.goto(fileUrl);
   await page.getByRole("button", { name: "Pin path", exact: true }).click();
   await description.fill("Defaults for local development");
   await save.click();
   await description.waitFor({ state: "hidden" });
-  await menu.getByText("Defaults for local development").waitFor();
+  await savedDescriptions.filter({ hasText: "Defaults for local development" }).waitFor();
   await menu.getByText("Architecture and on-call runbooks").waitFor();
   assert.equal(
     await menu.getByRole("link", { name: filePath }).getAttribute("href"),
@@ -120,6 +151,9 @@ try {
   );
   await page.mouse.move(0, 0);
   await page.screenshot({ path: join(output, "pin-description.png"), animations: "disabled" });
+  await description.fill("Unsaved description");
+  await verifyPinEditorMotion(menu);
+  assert.equal(await description.inputValue(), "Defaults for local development");
 
   const pinTrigger = page.getByRole("button", { name: "Pinned paths" });
   await page.mouse.click(1, 1);
@@ -142,6 +176,16 @@ try {
     await pinTrigger.click();
     await menu.waitFor();
     assert.equal(await menu.evaluate((panel) => panel.getAnimations().length), 0);
+    await menu.getByRole("button", { name: `Edit description for ${filePath}` }).click();
+    await description.waitFor();
+    assert.equal(
+      await description.evaluate(
+        (field) => field.closest(".pin-editor-panel").getAnimations().length,
+      ),
+      0,
+    );
+    await menu.getByRole("button", { name: "Cancel" }).click();
+    await description.waitFor({ state: "hidden" });
     await pinTrigger.press("Escape");
     await menu.waitFor({ state: "hidden" });
   } finally {
