@@ -1,26 +1,72 @@
 import { useEffect, useRef, useState } from "react";
-import { codeRabbitCommands, postCodeRabbitCommand } from "../../github/code-rabbit";
+import {
+  codeRabbitCommands,
+  codeRabbitConversation,
+  postCodeRabbitCommand,
+} from "../../github/code-rabbit";
+import { fetchCodeRabbitStatus } from "../../github/code-rabbit-status";
 import type { GithubPage } from "../../github/page";
 
 export function CodeRabbit({ page, login }: { page: GithubPage; login: string }) {
   const request = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [feedback, setFeedback] = useState<{ text: string; comment?: Element }>({ text: "" });
+  const [status, setStatus] = useState("Checking…");
 
   useEffect(() => () => request.current?.abort(), []);
+
+  useEffect(() => {
+    const { comment } = feedback;
+    if (!comment) return;
+    // Scroll after the confirmation message and the native timeline have updated the layout.
+    const frame = window.requestAnimationFrame(() => {
+      if (comment.isConnected && codeRabbitConversation(page, location.pathname)) {
+        comment.scrollIntoView({ block: "center" });
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [feedback, page]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let loading = false;
+    async function refresh() {
+      if (document.hidden || loading) return;
+      loading = true;
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8_000)]);
+      try {
+        const next = await fetchCodeRabbitStatus(page, signal);
+        if (!controller.signal.aborted) setStatus(next);
+      } catch {
+        if (!controller.signal.aborted) setStatus("Status unavailable");
+      } finally {
+        loading = false;
+      }
+    }
+    const timer = window.setInterval(refresh, 15_000);
+    document.addEventListener("visibilitychange", refresh);
+    void refresh();
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [page]);
 
   async function run(action: keyof typeof codeRabbitCommands) {
     if (request.current) return;
     const controller = new AbortController();
     request.current = controller;
     setBusy(true);
-    setMessage("Posting comment…");
+    setFeedback({ text: "Posting comment…" });
     try {
-      await postCodeRabbitCommand(page, login, action, controller.signal);
-      if (!controller.signal.aborted) setMessage("Comment posted.");
+      const comment = await postCodeRabbitCommand(page, login, action, controller.signal);
+      if (!controller.signal.aborted) setFeedback({ text: "Comment posted.", comment });
     } catch (error) {
       if (!controller.signal.aborted)
-        setMessage(error instanceof Error ? error.message : "Could not post the comment.");
+        setFeedback({
+          text: error instanceof Error ? error.message : "Could not post the comment.",
+        });
     } finally {
       request.current = null;
       if (!controller.signal.aborted) setBusy(false);
@@ -29,7 +75,10 @@ export function CodeRabbit({ page, login }: { page: GithubPage; login: string })
 
   return (
     <section className="presets" aria-label="CodeRabbit">
-      <h3>CodeRabbit</h3>
+      <div className="heading">
+        <h3>CodeRabbit</h3>
+        <span role="status">{status}</span>
+      </div>
       <div className="preset">
         <div className="actions">
           <button
@@ -54,7 +103,7 @@ export function CodeRabbit({ page, login }: { page: GithubPage; login: string })
           </button>
         </div>
       </div>
-      {message && <p role="status">{message}</p>}
+      {feedback.text && <p role="status">{feedback.text}</p>}
     </section>
   );
 }

@@ -46,7 +46,7 @@ function composer() {
     (button) => button.textContent?.trim() === "Comment" && button.getClientRects().length,
   );
   const [button, extraButton] = buttons;
-  return button && !extraButton ? { field, button } : null;
+  return form && button && !extraButton ? { form, field, button } : null;
 }
 
 async function waitFor<T>(read: () => T | null, verify: () => void, milliseconds: number) {
@@ -100,7 +100,7 @@ export async function postCodeRabbitCommand(
     }
   }
   if (!target) throw new Error("Open the GitHub comment editor first.");
-  const { field, button } = target;
+  const { form, field } = target;
   if (field.value !== "") throw new Error("Finish or clear your GitHub comment draft first.");
 
   const command = codeRabbitCommands[action];
@@ -112,30 +112,42 @@ export async function postCodeRabbitCommand(
   );
   field.dispatchEvent(new Event("input", { bubbles: true }));
 
-  const ready = await waitFor(
+  const button = await waitFor(
     () => {
       const current = composer();
       if (
-        !current ||
-        current.field !== field ||
-        current.button !== button ||
-        field.value !== command
+        !field.isConnected ||
+        field.value !== command ||
+        (current && (current.field !== field || current.form !== form))
       ) {
         throw new Error("The GitHub comment editor changed. Check the draft before retrying.");
       }
-      return button.matches(':disabled, [aria-disabled="true"]') ? null : true;
+      // GitHub replaces the button when the validation tooltip is removed.
+      return current && !current.button.matches(':disabled, [aria-disabled="true"]')
+        ? current.button
+        : null;
     },
     verify,
     2_000,
   );
-  if (!ready) throw new Error("GitHub did not enable commenting. Check the comment editor.");
+  if (!button) throw new Error("GitHub did not enable commenting. Check the comment editor.");
   verify();
   button.click();
 
   const posted = await waitFor(
     () =>
       postedComments().find(
-        (comment) => !previous.has(comment.id) && comment.textContent?.includes(command),
+        (comment) =>
+          !previous.has(comment.id) &&
+          comment.querySelector(".markdown-body")?.textContent?.trim() === command &&
+          Array.from(
+            comment.querySelectorAll<HTMLAnchorElement>(
+              '.timeline-comment-header a.author[href], [data-testid="comment-header-left-side-items"] a[data-testid="avatar-link"][href]',
+            ),
+          ).some(
+            (link) =>
+              link.origin === location.origin && link.pathname.toLowerCase() === `/${login}`,
+          ),
       ) ?? null,
     verify,
     10_000,
@@ -144,4 +156,5 @@ export async function postCodeRabbitCommand(
     throw new Error(
       "Comment posting could not be confirmed. Check the conversation before retrying.",
     );
+  return posted;
 }

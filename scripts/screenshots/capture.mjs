@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { openBrowser } from "./browser.mjs";
+import { codeRabbitFixture } from "./code-rabbit.mjs";
 import { captureDiscussion, discussionResponses } from "./discussion.mjs";
 import { verifyIssueSuggestions } from "./issue-suggestions.mjs";
 import { verifyMilestoneCalendar, verifyReviewerPresets } from "./sidebar.mjs";
@@ -93,9 +94,12 @@ try {
     [folderUrl, codePage(folderPath, "architecture.md\nrunbook.md")],
   ]);
   const discussions = discussionResponses();
+  const rabbit = codeRabbitFixture();
   await context.route("**/*", (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
+    const reviewResponse = rabbit.response(url.pathname);
+    if (reviewResponse) return route.fulfill(reviewResponse);
     const body = pages.get(url.href);
     if (body) return route.fulfill({ contentType: "text/html; charset=utf-8", body });
     const response = discussions.get(url.pathname);
@@ -197,6 +201,7 @@ try {
   await verifyIssueSuggestions(page);
   await verifyReviewerPresets(page);
   await verifyMilestoneCalendar(page);
+  await rabbit.verify(page);
 } finally {
   await context.close();
 }

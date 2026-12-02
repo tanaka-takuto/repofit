@@ -44,6 +44,8 @@ On a pull request, **Copy all comments** and **Copy unresolved comments** are av
 | Assign a milestone by date               | Switch the editable **Milestone** picker to **Calendar** to see due dates, overdue milestones, and milestones without dates. |
 | Reuse a group of reviewers               | On an open PR with **Manage reviewers**, use **Add preset** to save a group and **Request reviews** to apply it.             |
 
-When CodeRabbit is listed under **Reviewers**, **Review** posts `@coderabbitai review` and **Full review** posts `@coderabbitai full review` to the PR conversation. Finish or clear an existing comment draft before using either button.
+When CodeRabbit is listed under **Reviewers**, **Review** posts `@coderabbitai review` and **Full review** posts `@coderabbitai full review` to the PR conversation in one click. RepoFit scrolls to the posted comment after GitHub confirms it. Finish or clear an existing comment draft before using either button.
+
+The panel shows **Not started**, **In progress**, or **Complete** based on the CodeRabbit check for the latest commit. It refreshes while the PR tab is visible. If GitHub cannot provide a recognizable check status, the panel shows **Status unavailable**.
 
 The examples use a signed-out browser. GitHub exposes some relationships and editable controls only to viewers with the appropriate access.
