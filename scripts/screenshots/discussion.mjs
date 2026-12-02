@@ -204,6 +204,37 @@ async function verifyGraphDisclosure(page, graph) {
   }
 }
 
+async function verifyCopyTooltip(page, host) {
+  const tooltip = host.locator(".tooltip");
+  const button = host.getByRole("button");
+  await page.mouse.move(0, 0);
+  await tooltip.waitFor({ state: "hidden" });
+  await tooltip.evaluate((element) => {
+    let transitions = 0;
+    element.addEventListener("transitionend", (event) => {
+      if (event.propertyName === "opacity") element.dataset.fades = String(++transitions);
+    });
+  });
+
+  await button.hover();
+  await tooltip.waitFor();
+  await tooltip.and(page.locator('[data-fades="1"]')).waitFor({ timeout: 2000 });
+  await page.mouse.move(0, 0);
+  await tooltip.and(page.locator('[data-fades="2"]')).waitFor({ state: "attached", timeout: 2000 });
+  await tooltip.waitFor({ state: "hidden" });
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  try {
+    await button.hover();
+    await tooltip.waitFor();
+    assert.equal(await tooltip.evaluate((element) => element.getAnimations().length), 0);
+    await page.mouse.move(0, 0);
+    await tooltip.waitFor({ state: "hidden" });
+  } finally {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+  }
+}
+
 export async function captureDiscussion(page, output) {
   for (const [path, image, frame, linkedNumber] of [
     [issuePath, "issue", "Issue · completed", 38],
@@ -235,13 +266,17 @@ export async function captureDiscussion(page, output) {
       assert.equal(await page.locator("#discussion_r5 repofit-copy-comments").count(), 0);
     }
     await page.screenshot({ path: join(output, image + ".png"), animations: "disabled" });
-    if (path === issuePath) await verifyGraphDisclosure(page, graph);
+    if (path === issuePath) {
+      await verifyGraphDisclosure(page, graph);
+      await verifyCopyTooltip(page, page.locator("repofit-copy-markdown-link"));
+    }
     if (path === pullPath) {
       await page.setViewportSize({ width: 390, height: 540 });
       await page.getByRole("region", { name: "Inline review comments" }).screenshot({
         path: join(output, "pull-request-inline-comments.png"),
         animations: "disabled",
       });
+      await verifyCopyTooltip(page, page.locator("#discussion_r4 repofit-copy-comments"));
     }
   }
   await captureStack(page, output);

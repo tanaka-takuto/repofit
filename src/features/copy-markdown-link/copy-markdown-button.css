@@ -35,7 +35,8 @@
 
 .control > .tooltip {
   position: absolute;
-  display: none;
+  visibility: hidden;
+  opacity: 0;
   z-index: 10;
   inset-block-start: calc(100% + 4px);
   inset-inline-start: 0;
@@ -56,7 +57,16 @@
 
 .control > button:is(:hover, :focus-visible) + .tooltip,
 .control[data-status]:not([data-status="idle"]) > .tooltip {
-  display: block;
+  visibility: visible;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .control > .tooltip {
+    transition:
+      opacity 120ms ease-out,
+      visibility 120ms;
+  }
 }
 
 .control > .announcement {
