@@ -420,19 +420,28 @@ p {
     transition: transform 160ms ease-out;
   }
 
-  .graph-content {
-    animation: disclosure-enter 180ms ease-out;
+  @supports (interpolate-size: allow-keywords) and (transition-behavior: allow-discrete) {
+    .disclosure::details-content {
+      block-size: 0;
+      opacity: 0;
+      overflow: clip;
+      contain: layout;
+      interpolate-size: allow-keywords;
+      transition:
+        block-size 240ms ease-in-out,
+        opacity 240ms ease-in-out,
+        content-visibility 240ms allow-discrete;
+    }
+
+    .disclosure[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
   }
 
   .stack h3,
   .legend {
     animation: relationship-enter 200ms ease-out;
-  }
-
-  @keyframes disclosure-enter {
-    from {
-      opacity: 0;
-    }
   }
 
   @keyframes relationship-enter {

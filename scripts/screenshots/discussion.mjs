@@ -140,6 +140,70 @@ export async function openDiscussionGraph(page, path, { checkEntrance = false } 
   return graph;
 }
 
+async function verifyGraphDisclosure(page, graph) {
+  const trigger = page.locator("repofit-dependency-graph summary");
+  const expanded = await graph.boundingBox();
+  assert.ok(expanded);
+
+  for (const open of [false, true]) {
+    const samples = await trigger.evaluate(async (summary, open) => {
+      const details = summary.parentElement;
+      const panel = details.querySelector(".graph-content");
+      const samples = [];
+      summary.click();
+      for (let frame = 0; frame < 5; frame++) {
+        await new Promise(requestAnimationFrame);
+        const style = getComputedStyle(details, "::details-content");
+        if (details.open === open && panel?.isConnected && style.contentVisibility === "visible") {
+          samples.push(Number.parseFloat(style.blockSize));
+        }
+      }
+      return samples;
+    }, open);
+    assert.ok(
+      samples.some((height) => height > 0 && height < expanded.height - 1),
+      `Dependencies must show the graph at an intermediate height while ${open ? "opening" : "closing"}`,
+    );
+    await page.waitForFunction((open) => {
+      const details = document
+        .querySelector("repofit-dependency-graph")
+        .shadowRoot.querySelector("details");
+      const style = getComputedStyle(details, "::details-content");
+      return open ? style.opacity === "1" : style.contentVisibility === "hidden";
+    }, open);
+  }
+
+  await trigger.press("Space");
+  const details = page.locator("repofit-dependency-graph details");
+  await page.waitForFunction(() => {
+    const details = document
+      .querySelector("repofit-dependency-graph")
+      .shadowRoot.querySelector("details");
+    const opacity = Number(getComputedStyle(details, "::details-content").opacity);
+    return !details.open && opacity > 0 && opacity < 1;
+  });
+  await trigger.press("Enter");
+  await graph.waitFor();
+  await graph.getByRole("checkbox", { name: "Hide closed" }).waitFor();
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  try {
+    await trigger.press("Space");
+    await graph.waitFor({ state: "hidden" });
+    assert.equal(await details.evaluate((element) => element.open), false);
+    assert.equal(
+      await details.evaluate(
+        (element) => getComputedStyle(element, "::details-content").contentVisibility,
+      ),
+      "hidden",
+    );
+    await trigger.press("Space");
+    await graph.waitFor();
+  } finally {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+  }
+}
+
 export async function captureDiscussion(page, output) {
   for (const [path, image, frame, linkedNumber] of [
     [issuePath, "issue", "Issue · completed", 38],
@@ -171,6 +235,7 @@ export async function captureDiscussion(page, output) {
       assert.equal(await page.locator("#discussion_r5 repofit-copy-comments").count(), 0);
     }
     await page.screenshot({ path: join(output, image + ".png"), animations: "disabled" });
+    if (path === issuePath) await verifyGraphDisclosure(page, graph);
     if (path === pullPath) {
       await page.setViewportSize({ width: 390, height: 540 });
       await page.getByRole("region", { name: "Inline review comments" }).screenshot({
