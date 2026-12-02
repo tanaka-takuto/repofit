@@ -28,6 +28,24 @@ const modes = ["list", "calendar"] as const;
 type Mode = (typeof modes)[number];
 type Picker = NonNullable<ReturnType<typeof milestonePicker>> & { host: HTMLElement };
 
+function animateCalendarChange(element: HTMLElement | null | undefined, offset = 0) {
+  if (!element) return;
+  const id = "repofit-milestone-motion";
+  element
+    .getAnimations()
+    .find((animation) => animation.id === id)
+    ?.cancel();
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const from: Keyframe = { opacity: 0.6 };
+  const to: Keyframe = { opacity: 1 };
+  if (offset) {
+    from.translate = `${offset}px`;
+    to.translate = "0px";
+  }
+  element.animate([from, to], { id, duration: 160, easing: "ease-out" });
+}
+
 function dateFor(day: string) {
   return new Date(day + "T00:00:00Z");
 }
@@ -50,6 +68,8 @@ export function MilestoneCalendar({
   const baseId = useId();
   const calendarTab = useRef<HTMLButtonElement>(null);
   const listTab = useRef<HTMLButtonElement>(null);
+  const calendarPanel = useRef<HTMLDivElement>(null);
+  const monthGrid = useRef<HTMLDivElement>(null);
   const request = useRef<AbortController>(null);
   const restorePopup = useRef(false);
   const changedMode = useRef(false);
@@ -173,6 +193,7 @@ export function MilestoneCalendar({
     if (next === mode || saving) return;
     changedMode.current = true;
     setMode(next);
+    animateCalendarChange(next === "calendar" ? calendarPanel.current : popup?.list);
     void storage.setItem(storageKey, next).catch(() => {});
     if (next === "list") listTab.current?.focus({ preventScroll: true });
   }
@@ -203,6 +224,7 @@ export function MilestoneCalendar({
   function moveMonth(next: string) {
     setViewedMonth(next);
     setChoice(null);
+    if (next !== month) animateCalendarChange(monthGrid.current, next > month ? 6 : -6);
   }
 
   function milestoneButton(milestone: Milestone, showDate: boolean) {
@@ -312,6 +334,7 @@ export function MilestoneCalendar({
               ))}
             </div>
             <div
+              ref={calendarPanel}
               hidden={mode !== "calendar"}
               className="repofit-ms-calendar"
               role="tabpanel"
@@ -367,7 +390,11 @@ export function MilestoneCalendar({
                   <p role="status">{status}</p>
                 )}
               </div>
-              <div className="repofit-ms-days" aria-busy={loading || saving || undefined}>
+              <div
+                ref={monthGrid}
+                className="repofit-ms-days"
+                aria-busy={loading || saving || undefined}
+              >
                 {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((name) => (
                   <span className="repofit-ms-weekday" key={name}>
                     {name}
