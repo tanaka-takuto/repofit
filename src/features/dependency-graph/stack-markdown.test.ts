@@ -17,7 +17,7 @@ function entry(position: number, number: number, title: string) {
   return { position, node };
 }
 
-test("formats a stack from bottom to top as one Markdown link per PR", () => {
+test("formats a stack from bottom to top with fixed position labels and Markdown links", () => {
   assert.equal(
     stackMarkdown({
       baseBranch: "main",
@@ -29,9 +29,9 @@ test("formats a stack from bottom to top as one Markdown link per PR", () => {
       ],
     }),
     "**Stack merge order**\n\nBase: `main`\n\n" +
-      "1. [#32 Add schema](https://github.com/acme/widgets/pull/32)\n" +
-      "2. [#29 Handle \\[errors\\] correctly](https://github.com/acme/widgets/pull/29)\n" +
-      "3. [#31 Connect UI](https://github.com/acme/widgets/pull/31)",
+      "[1] [#32 Add schema](https://github.com/acme/widgets/pull/32)\n" +
+      "[2] [#29 Handle \\[errors\\] correctly](https://github.com/acme/widgets/pull/29)\n" +
+      "[3] [#31 Connect UI](https://github.com/acme/widgets/pull/31)",
   );
 });
 
@@ -39,7 +39,7 @@ test("omits the optional base and preserves literal special characters in branch
   const entries = [entry(1, 9, "Fix the picker")];
   assert.equal(
     stackMarkdown({ entries, complete: true }),
-    "**Stack merge order**\n\n1. [#9 Fix the picker](https://github.com/acme/widgets/pull/9)",
+    "**Stack merge order**\n\n[1] [#9 Fix the picker](https://github.com/acme/widgets/pull/9)",
   );
   assert.match(
     stackMarkdown({ entries, complete: true, baseBranch: "release/`next`" }),

@@ -16,7 +16,7 @@ export function stackMarkdown(stack: NonNullable<DependencyGraph["stack"]>) {
       .toSorted((a, b) => b.position - a.position)
       .map(({ node }, index) => {
         const page = { kind: node.kind, repository: node.repository, number: String(node.number) };
-        return `${index + 1}. ${markdownLink(page, `#${node.number} ${node.title}`)}`;
+        return `[${index + 1}] ${markdownLink(page, `#${node.number} ${node.title}`)}`;
       })
       .join("\n"),
   );

@@ -24,7 +24,7 @@ Open **Dependencies** on [Issue #14](https://github.com/tanaka-takuto/repofit/is
 
 From [PR #18](https://github.com/tanaka-takuto/repofit/pull/18), the graph shows the two issues it implements and the other PRs linked to Issue #14. Select any card to open that item on GitHub.
 
-On a stacked pull request, use **Copy stack as Markdown** next to GitHub’s stack control beside the PR status. It copies one numbered link per PR from the bottom layer to the top, with the base branch when GitHub provides it.
+On a stacked pull request, use **Copy stack as Markdown** next to GitHub’s stack control beside the PR status. It copies one link per PR from the bottom layer to the top, with the base branch when GitHub provides it. Each line starts with a fixed position label such as `[1]`, so splitting the list into review requests keeps the original stack positions.
 
 ![Dependency graph for PR 18 linking it to two issues and showing two sibling pull requests](screenshots/pull-request.png)
 
