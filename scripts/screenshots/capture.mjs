@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { openBrowser } from "./browser.mjs";
 import { captureDiscussion, discussionResponses } from "./discussion.mjs";
 import { verifyIssueSuggestions } from "./issue-suggestions.mjs";
-import { verifyReviewerPresets } from "./sidebar.mjs";
+import { verifyMilestoneCalendar, verifyReviewerPresets } from "./sidebar.mjs";
 
 const origin = "https://github.com";
 const repository = "/example-labs/atlas";
@@ -152,6 +152,7 @@ try {
   await captureDiscussion(page, output);
   await verifyIssueSuggestions(page);
   await verifyReviewerPresets(page);
+  await verifyMilestoneCalendar(page);
 } finally {
   await context.close();
 }
