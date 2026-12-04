@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { githubPage, githubState, githubTabTitle } from "./page.ts";
+import { githubPage, githubPullFiles, githubState, githubTabTitle } from "./page.ts";
 
 test("identifies only issue and pull request detail pages, including PR tabs", () => {
   assert.deepEqual(githubPage("/Owner/Repo/pull/42/files"), {
@@ -49,4 +49,13 @@ test("preserves title changes from GitHub and labels that were already present",
     githubTabTitle(null, nativeTitle.displayed, nativeTitle).displayed,
     "[Issue] Native title",
   );
+});
+
+test("recognizes the full Files changed tab in both GitHub layouts", () => {
+  assert.equal(githubPullFiles("/owner/repo/pull/42/changes", ""), true);
+  assert.equal(githubPullFiles("/owner/repo/pull/42/files", "?w=1"), true);
+  assert.equal(githubPullFiles("/owner/repo/pull/42/changes/", ""), true);
+  assert.equal(githubPullFiles("/owner/repo/pull/42/changes", "?sha=abcdef"), false);
+  assert.equal(githubPullFiles("/owner/repo/pull/42/files/abcdef", ""), false);
+  assert.equal(githubPullFiles("/owner/repo/pull/42/conversation", ""), false);
 });

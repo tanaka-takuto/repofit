@@ -26,7 +26,13 @@ import presetsCss from "../../features/reviewer-presets/presets.css?inline";
 import { ReviewerPresets } from "../../features/reviewer-presets/ReviewerPresets";
 import "../../features/wide-description/wide-description.css";
 import { codeRabbitConversation, codeRabbitReviewers } from "../../github/code-rabbit";
-import { githubPage, githubTabTitle, githubTitleHeader, readGithubState } from "../../github/page";
+import {
+  githubPage,
+  githubPullFiles,
+  githubTabTitle,
+  githubTitleHeader,
+  readGithubState,
+} from "../../github/page";
 import { githubLogin, reviewerSection } from "../../github/reviewers";
 import statusCss from "../../styles/status-colors.css?inline";
 import { StackCopy } from "../../features/dependency-graph/StackCopy";
@@ -148,11 +154,9 @@ export default defineContentScript({
         : null;
       const graphPageKey = page ? `${page.kind}:${page.repository}:${page.number}` : "";
       const fileGraphTarget =
-        page?.kind === "pull" &&
-        pullTab === "files" &&
-        !new URLSearchParams(location.search).has("sha")
+        page?.kind === "pull" && githubPullFiles(pathname, location.search)
           ? document.querySelector(
-              'nav[aria-label="Pull request navigation"], nav[aria-label="Pull request tabs"]',
+              'nav[aria-label="Pull request"], nav[aria-label="Pull request navigation"], nav[aria-label="Pull request tabs"]',
             )
           : null;
       if (
