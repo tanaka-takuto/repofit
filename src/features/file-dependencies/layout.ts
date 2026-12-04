@@ -46,16 +46,16 @@ export function layoutFiles(paths: readonly string[], edges: readonly FileEdge[]
     const endX = b.x - 4;
     if (a.x >= b.x) {
       const lane = 16 + (index % 5) * 7;
-      return [`M${x} ${y} H${x + lane} V${endY} H${b.x + nodeWidth + 4}`];
+      return [{ edge, path: `M${x} ${y} H${x + lane} V${endY} H${b.x + nodeWidth + 4}` }];
     }
     const bypassIndex = bypass.indexOf(edge);
     if (bypassIndex >= 0) {
       const lane = bypassHeight - (bypassIndex % 5) * 8;
       const targetY = endY - 10;
-      return [`M${x} ${y} H${x + 26} V${lane} H${endX - 22} V${targetY} H${endX}`];
+      return [{ edge, path: `M${x} ${y} H${x + 26} V${lane} H${endX - 22} V${targetY} H${endX}` }];
     }
     const control = x + (endX - x) / 2;
-    return [`M${x} ${y} C${control} ${y},${control} ${endY},${endX} ${endY}`];
+    return [{ edge, path: `M${x} ${y} C${control} ${y},${control} ${endY},${endX} ${endY}` }];
   });
   return {
     points,

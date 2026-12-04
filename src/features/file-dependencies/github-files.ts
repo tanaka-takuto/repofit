@@ -1,9 +1,10 @@
 import { pinHref, validPath } from "../code-tools/code-context";
 import { loadCodePage } from "../code-tools/github-code";
 import type { GithubPage } from "../../github/page";
+import type { FilePatch } from "./diff";
 import { fileDependencies, typescriptPath } from "./graph";
 
-type ChangedFile = { filename: string; status: string; blob_url: string };
+type ChangedFile = FilePatch & { filename: string; status: string; blob_url: string };
 type Tree = { truncated: boolean; tree: { path: string; type: string }[] };
 
 async function readApi<T>(path: string, signal: AbortSignal) {
@@ -98,7 +99,13 @@ export async function loadFileGraph(page: GithubPage, cancellation: AbortSignal)
   }
   const result = fileDependencies(sources, repositoryFiles);
   const nodes = await Promise.all(
-    paths.map(async (path) => ({ path, href: await diffHref(path) })),
+    files.map(async ({ filename: path, patch, additions, deletions }) => ({
+      path,
+      href: await diffHref(path),
+      patch,
+      additions,
+      deletions,
+    })),
   );
   return { nodes, edges: result.edges, unreadable: [...unreadable, ...result.unreadable] };
 }

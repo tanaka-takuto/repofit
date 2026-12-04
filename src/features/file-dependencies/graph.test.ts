@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fileDependencies } from "./graph.ts";
+import { fileDependencies, graphPresentation } from "./graph.ts";
 
 test("follows relative imports, type imports and re-exports between changed files", () => {
   const sources = new Map([
@@ -46,4 +46,33 @@ test("resolves extensionless imports of dotted filenames and root directory inde
     { from: "handler.ts", to: "order.service.ts" },
     { from: "handler.ts", to: "index.ts" },
   ]);
+});
+
+test("pairs changed tests with their implementation and keeps test imports out of the main layout", () => {
+  const edges = [
+    { from: "api/handler.ts", to: "domain/order.ts" },
+    { from: "domain/order.test.ts", to: "domain/order.ts" },
+    { from: "domain/order.spec.ts", to: "api/handler.ts" },
+    { from: "other/order.test.ts", to: "domain/order.ts" },
+  ];
+  assert.deepEqual(
+    graphPresentation(
+      [
+        "domain/order.test.ts",
+        "api/handler.ts",
+        "domain/order.ts",
+        "domain/order.spec.ts",
+        "other/order.test.ts",
+      ],
+      edges,
+    ),
+    {
+      groups: [
+        { path: "api/handler.ts", tests: [] },
+        { path: "domain/order.ts", tests: ["domain/order.test.ts", "domain/order.spec.ts"] },
+      ],
+      standaloneTests: ["other/order.test.ts"],
+      edges: [edges[0]],
+    },
+  );
 });

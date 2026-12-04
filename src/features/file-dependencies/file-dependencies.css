@@ -43,14 +43,10 @@ marker path {
   position: absolute;
   box-sizing: border-box;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 4px 9px;
   border: 1px solid var(--borderColor-default, #d1d9e0);
   border-radius: 6px;
   color: var(--fgColor-accent, #0969da);
   background: var(--bgColor-default, #fff);
-  text-decoration: none;
 }
 .file:hover {
   border-color: currentColor;
@@ -65,4 +61,124 @@ marker path {
 .caption {
   color: var(--fgColor-muted, #59636e);
   font-size: 12px;
+}
+
+.edge.active {
+  stroke: var(--fgColor-accent, #0969da);
+  stroke-width: 2.5px;
+}
+#selected-arrow path {
+  fill: var(--fgColor-accent, #0969da);
+}
+.file[data-active="true"] {
+  border-color: var(--fgColor-accent, #0969da);
+  background: var(--bgColor-accent-muted, #ddf4ff);
+}
+.file-button,
+.node-tests button,
+.related-files button {
+  color: var(--fgColor-accent, #0969da);
+  cursor: pointer;
+  font: inherit;
+}
+.file-button {
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  min-width: 0;
+  flex: 1;
+  padding: 4px 9px;
+  text-align: start;
+}
+.node-tests {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding-inline-end: 5px;
+}
+.node-tests button,
+.related-files button {
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 5px;
+  background: var(--bgColor-default, #fff);
+  padding: 2px 6px;
+  font-size: 12px;
+}
+.node-tests button[aria-pressed="true"],
+.related-files button[aria-pressed="true"] {
+  background: var(--bgColor-accent-muted, #ddf4ff);
+  border-color: var(--fgColor-accent, #0969da);
+}
+.file-diff {
+  margin-top: 10px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 6px;
+}
+.diff-header {
+  padding: 8px 10px;
+  background: var(--bgColor-muted, #f6f8fa);
+  border-radius: 6px 6px 0 0;
+  border-bottom: 1px solid var(--borderColor-default, #d1d9e0);
+}
+.diff-heading,
+.related-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px 8px;
+}
+.diff-heading {
+  justify-content: space-between;
+}
+.diff-heading h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.diff-heading a {
+  color: var(--fgColor-accent, #0969da);
+  font-size: 12px;
+}
+.related-files {
+  margin-top: 5px;
+  color: var(--fgColor-muted, #59636e);
+  font-size: 12px;
+}
+.related-files button {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+.diff-lines {
+  margin: 0;
+  max-height: min(360px, 50vh);
+  overflow: auto;
+  font:
+    12px/1.55 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+  tab-size: 4;
+}
+.diff-lines code {
+  display: block;
+  min-width: max-content;
+  padding-inline: 8px;
+  font: inherit;
+}
+.diff-lines .hunk {
+  color: var(--fgColor-muted, #59636e);
+  background: var(--bgColor-accent-muted, #ddf4ff);
+}
+.diff-lines .added {
+  background: var(--bgColor-success-muted, #dafbe1);
+}
+.diff-lines .removed {
+  background: var(--bgColor-danger-muted, #ffebe9);
+}
+.diff-status {
+  padding: 0 10px 8px;
 }

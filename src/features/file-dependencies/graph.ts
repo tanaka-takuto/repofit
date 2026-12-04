@@ -76,3 +76,25 @@ export function fileDependencies(
   }
   return { edges, unreadable };
 }
+
+const testSuffix = /\.(?:test|spec)(\.(?:ts|tsx|mts|cts))$/u;
+
+export function graphPresentation(paths: readonly string[], edges: readonly FileEdge[]) {
+  const groups = paths
+    .filter((path) => !testSuffix.test(path))
+    .map((path) => ({ path, tests: [] as string[] }));
+  const implementations = new Map(groups.map((group) => [group.path, group]));
+  const standaloneTests: string[] = [];
+  for (const path of paths) {
+    const parent = path.replace(testSuffix, "$1");
+    if (parent === path) continue;
+    const group = implementations.get(parent);
+    if (group) group.tests.push(path);
+    else standaloneTests.push(path);
+  }
+  return {
+    groups,
+    standaloneTests,
+    edges: edges.filter(({ from, to }) => implementations.has(from) && implementations.has(to)),
+  };
+}

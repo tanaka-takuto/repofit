@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { GithubPage } from "../../github/page";
+import { FileDiff } from "./FileDiff";
+import { graphPresentation } from "./graph";
 import { loadFileGraph } from "./github-files";
 import { layoutFiles, nodeHeight, nodeWidth } from "./layout";
 
@@ -7,60 +9,153 @@ type Graph = Awaited<ReturnType<typeof loadFileGraph>>;
 type Result = { graph: Graph } | { error: string };
 
 function GraphView({ graph }: { graph: Graph }) {
-  const { points, lines, width, height } = layoutFiles(
-    graph.nodes.map(({ path }) => path),
-    graph.edges,
+  const [selected, setSelected] = useState<string>();
+  const presentation = useMemo(() => {
+    const grouped = graphPresentation(
+      graph.nodes.map(({ path }) => path),
+      graph.edges,
+    );
+    return {
+      ...grouped,
+      ...layoutFiles(
+        grouped.groups.map(({ path }) => path),
+        grouped.edges,
+      ),
+    };
+  }, [graph]);
+  const { groups, standaloneTests, edges, points, lines, width, height } = presentation;
+  const file = graph.nodes.find(({ path }) => path === selected);
+  const selectedGroup = groups.find(
+    ({ path, tests }) => path === selected || (selected !== undefined && tests.includes(selected)),
   );
+  const related = [
+    {
+      label: "Implementation",
+      paths: selectedGroup && selectedGroup.path !== selected ? [selectedGroup.path] : [],
+    },
+    { label: "Tests", paths: selectedGroup?.tests.filter((path) => path !== selected) ?? [] },
+    {
+      label: "Depends on",
+      paths: graph.edges
+        .filter(({ from, to }) => from === selected && selectedGroup?.path !== to)
+        .map(({ to }) => to),
+    },
+    {
+      label: "Referenced by",
+      paths: graph.edges
+        .filter(({ to, from }) => to === selected && !selectedGroup?.tests.includes(from))
+        .map(({ from }) => from),
+    },
+  ];
   return (
     <>
-      <div className="viewport" role="region" aria-label="Changed file dependencies" tabIndex={0}>
-        <div className="canvas" style={{ width, height }}>
-          <svg width={width} height={height} aria-hidden="true">
-            <defs>
-              <marker
-                id="arrow"
-                viewBox="0 0 8 8"
-                refX="7"
-                refY="4"
-                markerWidth="7"
-                markerHeight="7"
-                orient="auto"
-              >
-                <path d="M0 0 L8 4 L0 8 Z" />
-              </marker>
-            </defs>
-            {lines.map((line, index) => (
-              <path key={index} className="edge" d={line} markerEnd="url(#arrow)" />
-            ))}
-          </svg>
-          {graph.nodes.map(({ path, href }) => {
-            const split = path.lastIndexOf("/");
-            const targets = graph.edges.filter(({ from }) => from === path).map(({ to }) => to);
-            return (
-              <a
-                key={path}
-                href={href}
-                className="file"
-                title={path}
-                aria-label={targets.length ? `${path} depends on ${targets.join(", ")}` : path}
-                style={{
-                  left: points.get(path)?.x,
-                  top: points.get(path)?.y,
-                  width: nodeWidth,
-                  height: nodeHeight,
-                }}
-              >
-                <strong>{path.slice(split + 1)}</strong>
-                {split >= 0 && <small>{path.slice(0, split)}</small>}
-              </a>
-            );
-          })}
+      {groups.length > 0 && (
+        <div className="viewport" role="region" aria-label="Changed file dependencies" tabIndex={0}>
+          <div className="canvas" style={{ width, height }}>
+            <svg width={width} height={height} aria-hidden="true">
+              <defs>
+                <marker
+                  id="arrow"
+                  viewBox="0 0 8 8"
+                  refX="7"
+                  refY="4"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto"
+                >
+                  <path d="M0 0 L8 4 L0 8 Z" />
+                </marker>
+                <marker
+                  id="selected-arrow"
+                  viewBox="0 0 8 8"
+                  refX="7"
+                  refY="4"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto"
+                >
+                  <path d="M0 0 L8 4 L0 8 Z" />
+                </marker>
+              </defs>
+              {lines.map(({ edge: { from, to }, path }) => {
+                const active = from === selected || to === selected;
+                return (
+                  <path
+                    key={JSON.stringify([from, to])}
+                    className={active ? "edge active" : "edge"}
+                    d={path}
+                    markerEnd={active ? "url(#selected-arrow)" : "url(#arrow)"}
+                  />
+                );
+              })}
+            </svg>
+            {groups.map(({ path, tests }) => {
+              const split = path.lastIndexOf("/");
+              const active = selectedGroup?.path === path;
+              return (
+                <div
+                  key={path}
+                  className="file"
+                  data-active={active}
+                  style={{
+                    left: points.get(path)?.x,
+                    top: points.get(path)?.y,
+                    width: nodeWidth,
+                    height: nodeHeight,
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="file-button"
+                    title={path}
+                    aria-label={path}
+                    aria-pressed={selected === path}
+                    onClick={() => setSelected(path)}
+                  >
+                    <strong>{path.slice(split + 1)}</strong>
+                    {split >= 0 && <small>{path.slice(0, split)}</small>}
+                  </button>
+                  {tests.length > 0 && (
+                    <div className="node-tests">
+                      {tests.map((test) => (
+                        <button
+                          type="button"
+                          key={test}
+                          title={test}
+                          aria-label={`Test: ${test}`}
+                          aria-pressed={selected === test}
+                          onClick={() => setSelected(test)}
+                        >
+                          {tests.length === 1 ? "Test" : test.includes(".spec.") ? "Spec" : "Test"}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
+      {standaloneTests.length > 0 && (
+        <div className="related-files standalone-tests">
+          <span>Other tests</span>
+          {standaloneTests.map((path) => (
+            <button
+              key={path}
+              type="button"
+              title={path}
+              aria-label={path}
+              aria-pressed={selected === path}
+              onClick={() => setSelected(path)}
+            >
+              {path}
+            </button>
+          ))}
+        </div>
+      )}
       <p className="caption">
-        {graph.nodes.length} TypeScript files · {graph.edges.length} direct dependencies
-        {graph.edges.length === 0 &&
-          " · No relative imports or re-exports found between these files"}
+        {graph.nodes.length} TypeScript files · {edges.length} implementation dependencies
       </p>
       {graph.unreadable.length > 0 && (
         <p className="caption" title={graph.unreadable.join("\n")}>
@@ -68,6 +163,7 @@ function GraphView({ graph }: { graph: Graph }) {
           missing.
         </p>
       )}
+      {file && <FileDiff file={file} related={related} onSelect={setSelected} />}
     </>
   );
 }
