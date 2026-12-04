@@ -15,6 +15,9 @@ import { createGraphSession } from "../../features/dependency-graph/session";
 import { developmentIssuePicker } from "../../features/development-suggestions/github-development";
 import suggestionsCss from "../../features/development-suggestions/issue-suggestions.css?inline";
 import { IssueSuggestions } from "../../features/development-suggestions/IssueSuggestions";
+import fileDependenciesCss from "../../features/file-dependencies/file-dependencies.css?inline";
+import { FileDependencies } from "../../features/file-dependencies/FileDependencies";
+import "../../features/file-dependencies/native-review.css";
 import "../../features/milestone-calendar/milestone-calendar.css";
 import { MilestoneCalendar } from "../../features/milestone-calendar/MilestoneCalendar";
 import { milestoneControl } from "../../features/milestone-calendar/github-milestones";
@@ -24,7 +27,13 @@ import presetsCss from "../../features/reviewer-presets/presets.css?inline";
 import { ReviewerPresets } from "../../features/reviewer-presets/ReviewerPresets";
 import "../../features/wide-description/wide-description.css";
 import { codeRabbitConversation, codeRabbitReviewers } from "../../github/code-rabbit";
-import { githubPage, githubTabTitle, githubTitleHeader, readGithubState } from "../../github/page";
+import {
+  githubPage,
+  githubPullFiles,
+  githubTabTitle,
+  githubTitleHeader,
+  readGithubState,
+} from "../../github/page";
 import { githubLogin, reviewerSection } from "../../github/reviewers";
 import statusCss from "../../styles/status-colors.css?inline";
 import { StackCopy } from "../../features/dependency-graph/StackCopy";
@@ -73,6 +82,7 @@ export default defineContentScript({
     let presets: ReturnType<typeof mountShadow> | undefined;
     let rabbit: (ReturnType<typeof mountShadow> & { section: Element; key: string }) | undefined;
     let graph: (ReturnType<typeof mountShadow> & { target: Element; pageKey: string }) | undefined;
+    let fileGraph: (ReturnType<typeof mountShadow> & { target: Element; key: string }) | undefined;
     let stackCopy:
       | (ReturnType<typeof mountShadow> & { target: Element; pageKey: string })
       | undefined;
@@ -144,6 +154,35 @@ export default defineContentScript({
           ))
         : null;
       const graphPageKey = page ? `${page.kind}:${page.repository}:${page.number}` : "";
+      const fileGraphTarget =
+        page?.kind === "pull" && githubPullFiles(pathname, location.search)
+          ? document.querySelector(
+              'nav[aria-label="Pull request"], nav[aria-label="Pull request navigation"], nav[aria-label="Pull request tabs"]',
+            )
+          : null;
+      if (
+        fileGraph &&
+        (fileGraph.target !== fileGraphTarget ||
+          fileGraph.key !== graphPageKey ||
+          !fileGraph.host.isConnected)
+      ) {
+        fileGraph.root.unmount();
+        fileGraph.host.remove();
+        fileGraph = undefined;
+      }
+      if (page && fileGraphTarget && !fileGraph) {
+        fileGraph = {
+          ...mountShadow(
+            fileGraphTarget,
+            "repofit-file-dependencies",
+            copyButtonCss + fileDependenciesCss,
+            true,
+          ),
+          target: fileGraphTarget,
+          key: graphPageKey,
+        };
+        fileGraph.root.render(createElement(FileDependencies, { page }));
+      }
       const issuePicker = page?.kind === "pull" ? developmentIssuePicker() : null;
       if (
         suggestions &&
@@ -382,6 +421,8 @@ export default defineContentScript({
       stackCopy?.root.unmount();
       stackCopy?.host.remove();
       graphSession?.stop();
+      fileGraph?.root.unmount();
+      fileGraph?.host.remove();
       calendar?.root.unmount();
       calendar?.host.remove();
       suggestions?.root.unmount();

@@ -17,6 +17,13 @@ export function githubPage(path: string): GithubPage | null {
   return { kind: type === "issues" ? "issue" : "pull", repository, number };
 }
 
+export function githubPullFiles(pathname: string, search: string) {
+  return (
+    /^\/[\w.-]+\/[\w.-]+\/pull\/[1-9]\d*\/(?:files|changes)\/?$/u.test(pathname) &&
+    !new URLSearchParams(search).has("sha")
+  );
+}
+
 export type GithubState = "open" | "closed" | "merged" | "draft" | "completed" | "not planned";
 
 type TabTitle = { original: string; displayed: string };

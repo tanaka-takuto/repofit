@@ -1,0 +1,49 @@
+[data-repofit-native-review]:popover-open {
+  position: fixed !important;
+  box-sizing: border-box;
+  inset: var(--repofit-review-top) auto auto var(--repofit-review-left) !important;
+  width: var(--repofit-review-width) !important;
+  height: var(--repofit-review-height) !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0;
+  overflow: auto !important;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 0 0 6px 6px;
+  color: var(--fgColor-default, #1f2328);
+  background: var(--bgColor-default, #fff);
+}
+[data-repofit-native-review][data-repofit-review-outside] {
+  visibility: hidden !important;
+  pointer-events: none;
+}
+[data-repofit-native-review] :is(.sticky-file-header, [data-repofit-native-header]) {
+  position: static !important;
+}
+[data-repofit-native-review]
+  :is(
+    button[aria-label="Ask about this diff"],
+    button[aria-label="Ask Copilot"],
+    button[data-telemetry-action*="copilot"]
+  ) {
+  display: none !important;
+}
+[data-repofit-native-review]::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+[data-repofit-native-review]::-webkit-scrollbar-track,
+[data-repofit-native-review]::-webkit-scrollbar-corner {
+  background: var(--bgColor-muted, #f6f8fa);
+}
+[data-repofit-native-review]::-webkit-scrollbar-thumb {
+  border: 2px solid var(--bgColor-muted, #f6f8fa);
+  border-radius: 6px;
+  background: var(--fgColor-muted, #59636e);
+}
+[data-repofit-native-review]::-webkit-scrollbar-thumb:hover {
+  background: var(--fgColor-default, #1f2328);
+}
