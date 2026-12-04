@@ -182,3 +182,33 @@ marker path {
 .diff-status {
   padding: 0 10px 8px;
 }
+
+.diff-lines .token.comment {
+  color: var(--color-prettylights-syntax-comment, var(--fgColor-muted, #59636e));
+}
+.diff-lines .token.keyword,
+.diff-lines .token.operator {
+  color: var(--color-prettylights-syntax-keyword, var(--fgColor-danger, #a40e26));
+}
+.diff-lines .token.function,
+.diff-lines .token.class-name {
+  color: var(--color-prettylights-syntax-entity, var(--fgColor-done, #6639ba));
+}
+.diff-lines .token.string,
+.diff-lines .token.template-string,
+.diff-lines .token.attr-value,
+.diff-lines .token.regex {
+  color: var(--color-prettylights-syntax-string, var(--fgColor-accent, #0550ae));
+}
+.diff-lines .token.number,
+.diff-lines .token.boolean,
+.diff-lines .token.constant {
+  color: var(--color-prettylights-syntax-constant, var(--fgColor-accent, #0550ae));
+}
+.diff-lines .token.tag {
+  color: var(--color-prettylights-syntax-entity-tag, var(--fgColor-success, #116329));
+}
+.diff-lines .token.attr-name,
+.diff-lines .token.parameter {
+  color: var(--color-prettylights-syntax-variable, var(--fgColor-attention, #7d4e00));
+}

@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { diffPreview, type FilePatch } from "./diff";
+import { highlightDiff } from "./syntax";
 
 export function FileDiff({
   file,
@@ -18,7 +19,8 @@ export function FileDiff({
     heading.current?.focus({ preventScroll: true });
   }, [file.path]);
 
-  const preview = diffPreview(file);
+  const preview = useMemo(() => diffPreview(file), [file]);
+  const syntax = useMemo(() => highlightDiff(preview.rows, file.path), [preview, file.path]);
   return (
     <section id="file-diff" className="file-diff" aria-labelledby="diff-file-path">
       <header className="diff-header">
@@ -59,7 +61,22 @@ export function FileDiff({
         <pre key={file.path} className="diff-lines" tabIndex={0} aria-label="Unified diff">
           {preview.rows.map(({ kind, text }, index) => (
             <code className={kind} key={index}>
-              {text}
+              {syntax.has(index) ? (
+                <>
+                  {text[0]}
+                  {syntax.get(index)?.map(({ text: value, classes }, segment) =>
+                    classes.length ? (
+                      <span key={segment} className={classes.join(" ")}>
+                        {value}
+                      </span>
+                    ) : (
+                      value
+                    ),
+                  )}
+                </>
+              ) : (
+                text
+              )}
               {"\n"}
             </code>
           ))}

@@ -1,5 +1,5 @@
 export type FilePatch = { patch?: string; additions: number; deletions: number };
-type DiffRow = { text: string; kind: "hunk" | "added" | "removed" | "context" | "note" };
+export type DiffRow = { text: string; kind: "hunk" | "added" | "removed" | "context" | "note" };
 type DiffPreview = { kind: "complete" | "partial" | "empty" | "unavailable"; rows: DiffRow[] };
 
 export function diffPreview({ patch, additions, deletions }: FilePatch): DiffPreview {
