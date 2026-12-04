@@ -3,45 +3,79 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 const diffAnchor = /^diff-[a-f0-9]{64}$/u;
 const placement = ["top", "left", "width", "height"] as const;
 const fileControls =
-  'button[aria-label="Comment on this file"], button[aria-label^="Expand all lines"], button[aria-label="Copy file name to clipboard"]';
+  'button[aria-label="Comment on this file"], button[aria-label^="Expand all lines"], button[aria-label="Copy file name to clipboard"], button[aria-label="Viewed"], button[aria-label="Not Viewed"]';
 
-function findNativeDiff(href: string) {
-  const id = href.slice(1);
-  if (!href.startsWith("#") || !diffAnchor.test(id)) return;
-  const anchor = document.getElementById(id);
-  if (!(anchor instanceof HTMLElement)) return;
-  if (anchor.matches(".js-file[data-tagsearch-path], [data-file-manifest]")) return anchor;
+const fileHeading = "h2, h3, h4, [role=heading]";
+const fileLinks = ":is(" + fileHeading + ') a[href*="#diff-"]';
+const fileBody = 'table, [role="table"], [role="grid"], button[aria-label="Expand file"]';
 
-  // The React page can put the anchor on a child within the file region.
+function isFileRegion(node: HTMLElement, id: string) {
+  if (!node.querySelector(fileControls) || !node.querySelector(fileBody)) return false;
+  return ![...node.querySelectorAll("[id^=diff-], " + fileLinks)].some((element) => {
+    const other = element instanceof HTMLAnchorElement ? element.hash.slice(1) : element.id;
+    return diffAnchor.test(other) && other !== id;
+  });
+}
+
+function fileRegion(marker: HTMLElement, id: string) {
   for (
-    let node: HTMLElement | null = anchor;
+    let node: HTMLElement | null = marker;
     node && !node.matches("main, react-app, body");
     node = node.parentElement
   ) {
-    const controls = node.querySelector(fileControls);
-    if (
-      !controls ||
-      !node.querySelector('table, [role="table"], [role="grid"], button[aria-label="Expand file"]')
-    )
-      continue;
-    const files = [...node.querySelectorAll("[id^=diff-]")].filter(({ id }) => diffAnchor.test(id));
-    if (files.every((file) => file === anchor)) return node;
-    break;
+    if (isFileRegion(node, id)) return node;
+  }
+}
+
+function findNativeDiff(href: string, previous?: HTMLElement) {
+  const id = href.slice(1);
+  if (!href.startsWith("#") || !diffAnchor.test(id)) return;
+  const anchor = document.getElementById(id);
+  if (anchor instanceof HTMLElement) {
+    if (anchor.matches(".js-file[data-tagsearch-path], [data-file-manifest]")) return anchor;
+    if (anchor.matches('[role="region"]') && anchor.querySelector(fileBody)) return anchor;
+    const region = fileRegion(anchor, id);
+    if (region) return region;
+  }
+
+  // GitHub can remove the code anchor when Viewed collapses the file.
+  // Its file heading still links to the same exact diff.
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(`a[href$="${href}"]`)) {
+    if (!link.closest(fileHeading)) continue;
+    if (previous?.contains(link) && isFileRegion(previous, id)) return previous;
+    const region = fileRegion(link, id);
+    if (region) return region;
   }
 }
 
 export function useNativeReview(available: boolean, href: string) {
-  const [target, setTarget] = useState<HTMLElement>();
+  const [target, setTarget] = useState<{ href: string; element: HTMLElement }>();
   useLayoutEffect(() => {
     if (!available) return;
-    const refresh = () => setTarget(findNativeDiff(href));
+    let current: HTMLElement | undefined;
+    const refresh = () => {
+      const element = findNativeDiff(href, current);
+      current = element;
+      setTarget((previous) =>
+        previous?.href === href && previous.element === element
+          ? previous
+          : element
+            ? { href, element }
+            : undefined,
+      );
+    };
     const observer = new MutationObserver(refresh);
-    observer.observe(document.body, { subtree: true, childList: true });
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["id", "href", "aria-label"],
+    });
     refresh();
     return () => observer.disconnect();
   }, [available, href]);
-  return available && target?.isConnected && target.contains(document.getElementById(href.slice(1)))
-    ? target
+  return available && target?.href === href && target.element.isConnected
+    ? target.element
     : undefined;
 }
 
