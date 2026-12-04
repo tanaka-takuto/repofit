@@ -8,7 +8,7 @@ import { layoutFiles, nodeHeight, nodeWidth } from "./layout";
 type Graph = Awaited<ReturnType<typeof loadFileGraph>>;
 type Result = { graph: Graph } | { error: string };
 
-function GraphView({ graph }: { graph: Graph }) {
+function GraphView({ graph, open }: { graph: Graph; open: boolean }) {
   const [selected, setSelected] = useState<string>();
   const graphStart = useRef<HTMLDivElement>(null);
   const preview = useRef<HTMLElement>(null);
@@ -206,6 +206,7 @@ function GraphView({ graph }: { graph: Graph }) {
       {file && (
         <FileDiff
           file={file}
+          active={open}
           related={related}
           onSelect={select}
           sectionRef={preview}
@@ -258,7 +259,7 @@ export function FileDependencies({ page }: { page: GithubPage }) {
             </button>
           </p>
         ) : result.graph.nodes.length ? (
-          <GraphView graph={result.graph} />
+          <GraphView graph={result.graph} open={open} />
         ) : (
           <p role="status">No changed TypeScript files to analyze.</p>
         )}

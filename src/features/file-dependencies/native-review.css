@@ -31,3 +31,19 @@
   ) {
   display: none !important;
 }
+[data-repofit-native-review]::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+[data-repofit-native-review]::-webkit-scrollbar-track,
+[data-repofit-native-review]::-webkit-scrollbar-corner {
+  background: var(--bgColor-muted, #f6f8fa);
+}
+[data-repofit-native-review]::-webkit-scrollbar-thumb {
+  border: 2px solid var(--bgColor-muted, #f6f8fa);
+  border-radius: 6px;
+  background: var(--fgColor-muted, #59636e);
+}
+[data-repofit-native-review]::-webkit-scrollbar-thumb:hover {
+  background: var(--fgColor-default, #1f2328);
+}

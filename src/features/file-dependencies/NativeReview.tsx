@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 const diffAnchor = /^diff-[a-f0-9]{64}$/u;
 const placement = ["top", "left", "width", "height"] as const;
@@ -19,7 +19,11 @@ function findNativeDiff(href: string) {
     node = node.parentElement
   ) {
     const controls = node.querySelector(fileControls);
-    if (!controls || !node.querySelector('table, [role="table"], [role="grid"]')) continue;
+    if (
+      !controls ||
+      !node.querySelector('table, [role="table"], [role="grid"], button[aria-label="Expand file"]')
+    )
+      continue;
     const files = [...node.querySelectorAll("[id^=diff-]")].filter(({ id }) => diffAnchor.test(id));
     if (files.every((file) => file === anchor)) return node;
     break;
@@ -41,17 +45,16 @@ export function useNativeReview(available: boolean, href: string) {
     : undefined;
 }
 
-export function NativeReview({ target }: { target: HTMLElement }) {
+export function NativeReview({ target, fallback }: { target: HTMLElement; fallback: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [failed, setFailed] = useState(false);
+  const [failedTarget, setFailedTarget] = useState<HTMLElement>();
 
   useLayoutEffect(() => {
     const slot = ref.current;
     if (!slot || target.hasAttribute("popover")) {
-      setFailed(true);
+      setFailedTarget(target);
       return;
     }
-    const oldTabIndex = target.getAttribute("tabindex");
     const headers = new Set<HTMLElement>();
     const fitHeaders = () => {
       for (const control of target.querySelectorAll<HTMLElement>(fileControls)) {
@@ -85,21 +88,22 @@ export function NativeReview({ target }: { target: HTMLElement }) {
       target.removeAttribute("data-repofit-native-review");
       target.removeAttribute("data-repofit-review-outside");
       for (const header of headers) header.removeAttribute("data-repofit-native-header");
-      if (oldTabIndex === null) target.removeAttribute("tabindex");
-      else target.setAttribute("tabindex", oldTabIndex);
       for (const side of placement) target.style.removeProperty("--repofit-review-" + side);
     };
     target.setAttribute("popover", "manual");
     target.setAttribute("data-repofit-native-review", "");
-    target.tabIndex = -1;
     position();
     try {
-      target.showPopover();
+      const root = slot.getRootNode();
+      const focused = root instanceof ShadowRoot ? root.activeElement : document.activeElement;
+      const showPopover: (this: HTMLElement, options: { source: HTMLElement }) => void =
+        target.showPopover;
+      showPopover.call(target, { source: slot });
       fitHeaders();
-      target.focus({ preventScroll: true });
+      if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
     } catch {
       restore();
-      setFailed(true);
+      setFailedTarget(target);
       return;
     }
     const mutations = new MutationObserver(fitHeaders);
@@ -119,11 +123,5 @@ export function NativeReview({ target }: { target: HTMLElement }) {
     };
   }, [target]);
 
-  return failed ? (
-    <p className="diff-status" role="status">
-      GitHub’s review controls could not be opened here.
-    </p>
-  ) : (
-    <div className="native-review-slot" ref={ref} />
-  );
+  return failedTarget === target ? fallback : <div className="native-review-slot" ref={ref} />;
 }

@@ -127,7 +127,6 @@ marker path {
   border-bottom: 1px solid var(--borderColor-default, #d1d9e0);
 }
 .diff-heading,
-.diff-actions,
 .related-files {
   display: flex;
   flex-wrap: wrap;
@@ -142,7 +141,7 @@ marker path {
   overflow-wrap: anywhere;
   font-size: 14px;
 }
-.diff-heading a {
+.diff-status a {
   color: var(--fgColor-accent, #0969da);
   font-size: 12px;
 }

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { CopyButton } from "../copy-markdown-link/CopyMarkdownLink";
 import { diffPreview, type DiffRow, type FilePatch } from "./diff";
 import { NativeReview, useNativeReview } from "./NativeReview";
@@ -53,32 +53,50 @@ function DiffLines({ path, rows }: { path: string; rows: DiffRow[] }) {
   );
 }
 
+function DiffFallback({ file }: { file: FilePatch & { path: string; href: string } }) {
+  const preview = useMemo(() => diffPreview(file), [file]);
+  return (
+    <>
+      <p className="diff-status">
+        <a href={file.href}>Open GitHub diff</a> for review controls.
+      </p>
+      {preview.kind === "empty" && <p className="diff-status">No changed lines.</p>}
+      {preview.kind === "unavailable" && (
+        <p className="diff-status">GitHub did not provide the diff preview.</p>
+      )}
+      {preview.kind === "partial" && <p className="diff-status">Partial diff from GitHub.</p>}
+      {preview.rows.length > 0 && (
+        <DiffLines key={file.path} path={file.path} rows={preview.rows} />
+      )}
+    </>
+  );
+}
+
 export function FileDiff({
   file,
   related,
   onSelect,
   sectionRef,
   onBack,
+  active,
 }: {
   file: FilePatch & { path: string; href: string };
   related: { label: string; paths: string[] }[];
   onSelect: (path: string) => void;
   sectionRef: RefObject<HTMLElement | null>;
   onBack: () => void;
+  active: boolean;
 }) {
-  const [reviewPath, setReviewPath] = useState<string>();
-  const reviewing = reviewPath === file.path;
-  const target = useNativeReview(reviewing, file.href);
+  const target = useNativeReview(active, file.href);
   const heading = useRef<HTMLHeadingElement>(null);
   const focusHeading = useRef(false);
   useLayoutEffect(() => {
-    setReviewPath(undefined);
     if (!focusHeading.current) return;
     focusHeading.current = false;
     heading.current?.focus({ preventScroll: true });
   }, [file.path]);
 
-  const preview = useMemo(() => diffPreview(file), [file]);
+  const fallback = <DiffFallback file={file} />;
   return (
     <section
       id="file-diff"
@@ -100,26 +118,9 @@ export function FileDiff({
               getText={() => file.path}
             />
           </div>
-          <div className="diff-actions">
-            <button
-              className="panel-action"
-              type="button"
-              onClick={() => {
-                setReviewPath(undefined);
-                onBack();
-              }}
-            >
-              Back to graph
-            </button>
-            <button
-              className="panel-action"
-              type="button"
-              onClick={() => setReviewPath(reviewing ? undefined : file.path)}
-            >
-              {reviewing ? "Back to diff preview" : "Review inline"}
-            </button>
-            {(!reviewing || !target) && <a href={file.href}>Open GitHub diff</a>}
-          </div>
+          <button className="panel-action" type="button" onClick={onBack}>
+            Back to graph
+          </button>
         </div>
         {related.map(({ label, paths }) =>
           paths.length ? (
@@ -143,26 +144,7 @@ export function FileDiff({
           ) : null,
         )}
       </header>
-      {reviewing ? (
-        target ? (
-          <NativeReview key={file.path} target={target} />
-        ) : (
-          <p className="diff-status" role="status">
-            GitHub’s file diff is unavailable here. Open the GitHub diff to review this file.
-          </p>
-        )
-      ) : (
-        <>
-          {preview.kind === "empty" && <p className="diff-status">No changed lines.</p>}
-          {preview.kind === "unavailable" && (
-            <p className="diff-status">GitHub did not provide the diff preview.</p>
-          )}
-          {preview.kind === "partial" && <p className="diff-status">Partial diff from GitHub.</p>}
-          {preview.rows.length > 0 && (
-            <DiffLines key={file.path} path={file.path} rows={preview.rows} />
-          )}
-        </>
-      )}
+      {target ? <NativeReview key={file.path} target={target} fallback={fallback} /> : fallback}
     </section>
   );
 }
