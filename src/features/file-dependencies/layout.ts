@@ -17,15 +17,26 @@ export function layoutFiles(paths: readonly string[], edges: readonly FileEdge[]
     levels.push(level);
     for (const path of level) pending.delete(path);
   }
+  const columns = new Map(
+    levels.flatMap((level, column) => level.map((path) => [path, column] as const)),
+  );
+  const bypass = edges.filter(
+    ({ from, to }) => (columns.get(to) ?? 0) - (columns.get(from) ?? 0) > 1,
+  );
+  const bypassHeight = Math.min(5, bypass.length) * 8;
   const points = new Map(
     levels.flatMap((level, column) =>
       level.map(
         (path, row) =>
-          [path, { x: inset + column * columnWidth, y: inset + row * rowHeight }] as const,
+          [
+            path,
+            { x: inset + column * columnWidth, y: inset + bypassHeight + row * rowHeight },
+          ] as const,
       ),
     ),
   );
-  const lines = edges.flatMap(({ from, to }, index) => {
+  const lines = edges.flatMap((edge, index) => {
+    const { from, to } = edge;
     const a = points.get(from);
     const b = points.get(to);
     if (!a || !b) return [];
@@ -37,6 +48,12 @@ export function layoutFiles(paths: readonly string[], edges: readonly FileEdge[]
       const lane = 16 + (index % 5) * 7;
       return [`M${x} ${y} H${x + lane} V${endY} H${b.x + nodeWidth + 4}`];
     }
+    const bypassIndex = bypass.indexOf(edge);
+    if (bypassIndex >= 0) {
+      const lane = bypassHeight - (bypassIndex % 5) * 8;
+      const targetY = endY - 10;
+      return [`M${x} ${y} H${x + 26} V${lane} H${endX - 22} V${targetY} H${endX}`];
+    }
     const control = x + (endX - x) / 2;
     return [`M${x} ${y} C${control} ${y},${control} ${endY},${endX} ${endY}`];
   });
@@ -44,6 +61,6 @@ export function layoutFiles(paths: readonly string[], edges: readonly FileEdge[]
     points,
     lines,
     width: Math.max(0, levels.length - 1) * columnWidth + nodeWidth + inset * 2 + 50,
-    height: Math.max(1, ...levels.map((level) => level.length)) * rowHeight + inset,
+    height: Math.max(1, ...levels.map((level) => level.length)) * rowHeight + inset + bypassHeight,
   };
 }
