@@ -172,7 +172,12 @@ export default defineContentScript({
       }
       if (page && fileGraphTarget && !fileGraph) {
         fileGraph = {
-          ...mountShadow(fileGraphTarget, "repofit-file-dependencies", fileDependenciesCss, true),
+          ...mountShadow(
+            fileGraphTarget,
+            "repofit-file-dependencies",
+            copyButtonCss + fileDependenciesCss,
+            true,
+          ),
           target: fileGraphTarget,
           key: graphPageKey,
         };

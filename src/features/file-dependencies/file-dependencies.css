@@ -295,10 +295,17 @@ marker path {
 .native-review-slot {
   block-size: min(440px, 48vh);
 }
-.path-feedback {
-  color: var(--fgColor-muted, #59636e);
-  font-size: 12px;
+.diff-title {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  max-inline-size: 100%;
+  min-inline-size: 0;
 }
-.path-feedback:empty {
-  display: none;
+.diff-title .control {
+  flex: 0 0 auto;
+}
+.diff-title .control > button {
+  inline-size: 28px;
+  block-size: 28px;
 }

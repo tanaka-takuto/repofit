@@ -9,14 +9,14 @@ const feedback = {
   failed: { icon: AlertIcon, text: "Could not copy. Try again." },
 };
 
-export function CopyMarkdownButton({
+export function CopyButton({
   label,
   copied,
-  markdown,
+  getText,
 }: {
   label: string;
   copied: string;
-  markdown: () => string;
+  getText: () => string;
 }) {
   const [status, setStatus] = useState<keyof typeof feedback>("idle");
   const [alignEnd, setAlignEnd] = useState(false);
@@ -36,7 +36,7 @@ export function CopyMarkdownButton({
     alignTooltip(button);
     setStatus("idle");
     try {
-      await navigator.clipboard.writeText(markdown());
+      await navigator.clipboard.writeText(getText());
       setStatus("copied");
     } catch {
       setStatus("failed");
@@ -68,10 +68,10 @@ export function CopyMarkdownButton({
 
 export function CopyMarkdownLink({ page, title }: { page: GithubPage; title: Element }) {
   return (
-    <CopyMarkdownButton
+    <CopyButton
       label="Copy Markdown link"
       copied="Copied Markdown link"
-      markdown={() => {
+      getText={() => {
         const heading = title.textContent?.trim();
         if (!heading || !title.isConnected) throw new Error("The page title is unavailable.");
         return markdownLink(page, heading);

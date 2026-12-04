@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { CopyButton } from "../copy-markdown-link/CopyMarkdownLink";
 import { diffPreview, type DiffRow, type FilePatch } from "./diff";
 import { NativeReview, useNativeReview } from "./NativeReview";
 import { highlightDiff } from "./syntax";
@@ -52,28 +53,6 @@ function DiffLines({ path, rows }: { path: string; rows: DiffRow[] }) {
   );
 }
 
-function CopyPath({ path }: { path: string }) {
-  const [feedback, setFeedback] = useState("");
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(path);
-      setFeedback("Path copied");
-    } catch {
-      setFeedback("Could not copy path");
-    }
-  }
-  return (
-    <>
-      <button className="panel-action" type="button" onClick={() => void copy()}>
-        Copy path
-      </button>
-      <span className="path-feedback" role="status">
-        {feedback}
-      </span>
-    </>
-  );
-}
-
 export function FileDiff({
   file,
   related,
@@ -110,11 +89,18 @@ export function FileDiff({
     >
       <header className="diff-header">
         <div className="diff-heading">
-          <h3 id="diff-file-path" ref={heading} tabIndex={-1}>
-            {file.path}
-          </h3>
+          <div className="diff-title">
+            <h3 id="diff-file-path" ref={heading} tabIndex={-1}>
+              {file.path}
+            </h3>
+            <CopyButton
+              key={file.path}
+              label="Copy file path"
+              copied="Copied file path"
+              getText={() => file.path}
+            />
+          </div>
           <div className="diff-actions">
-            <CopyPath key={file.path} path={file.path} />
             <button
               className="panel-action"
               type="button"
