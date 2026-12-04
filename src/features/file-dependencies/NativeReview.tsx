@@ -2,6 +2,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 const diffAnchor = /^diff-[a-f0-9]{64}$/u;
 const placement = ["top", "left", "width", "height"] as const;
+const fileControls =
+  'button[aria-label="Comment on this file"], button[aria-label^="Expand all lines"], button[aria-label="Copy file name to clipboard"]';
 
 function findNativeDiff(href: string) {
   const id = href.slice(1);
@@ -16,9 +18,7 @@ function findNativeDiff(href: string) {
     node && !node.matches("main, react-app, body");
     node = node.parentElement
   ) {
-    const controls = node.querySelector(
-      'button[aria-label="Comment on this file"], button[aria-label^="Expand all lines"], button[aria-label="Copy file name to clipboard"]',
-    );
+    const controls = node.querySelector(fileControls);
     if (!controls || !node.querySelector('table, [role="table"], [role="grid"]')) continue;
     const files = [...node.querySelectorAll("[id^=diff-]")].filter(({ id }) => diffAnchor.test(id));
     if (files.every((file) => file === anchor)) return node;
@@ -52,6 +52,19 @@ export function NativeReview({ target }: { target: HTMLElement }) {
       return;
     }
     const oldTabIndex = target.getAttribute("tabindex");
+    const headers = new Set<HTMLElement>();
+    const fitHeaders = () => {
+      for (const control of target.querySelectorAll<HTMLElement>(fileControls)) {
+        for (let node = control.parentElement; node && node !== target; node = node.parentElement) {
+          if (headers.has(node)) continue;
+          const { position } = getComputedStyle(node);
+          if (position === "sticky" || position === "fixed") {
+            node.setAttribute("data-repofit-native-header", "");
+            headers.add(node);
+          }
+        }
+      }
+    };
     let frame = 0;
     const position = () => {
       frame = 0;
@@ -71,6 +84,7 @@ export function NativeReview({ target }: { target: HTMLElement }) {
       target.removeAttribute("popover");
       target.removeAttribute("data-repofit-native-review");
       target.removeAttribute("data-repofit-review-outside");
+      for (const header of headers) header.removeAttribute("data-repofit-native-header");
       if (oldTabIndex === null) target.removeAttribute("tabindex");
       else target.setAttribute("tabindex", oldTabIndex);
       for (const side of placement) target.style.removeProperty("--repofit-review-" + side);
@@ -81,12 +95,15 @@ export function NativeReview({ target }: { target: HTMLElement }) {
     position();
     try {
       target.showPopover();
+      fitHeaders();
       target.focus({ preventScroll: true });
     } catch {
       restore();
       setFailed(true);
       return;
     }
+    const mutations = new MutationObserver(fitHeaders);
+    mutations.observe(target, { childList: true, subtree: true });
     const observer = new ResizeObserver(schedule);
     observer.observe(slot);
     observer.observe(document.body);
@@ -94,6 +111,7 @@ export function NativeReview({ target }: { target: HTMLElement }) {
     window.addEventListener("resize", schedule);
     return () => {
       observer.disconnect();
+      mutations.disconnect();
       window.removeEventListener("scroll", schedule, true);
       window.removeEventListener("resize", schedule);
       cancelAnimationFrame(frame);

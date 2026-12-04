@@ -20,8 +20,8 @@
   visibility: hidden !important;
   pointer-events: none;
 }
-[data-repofit-native-review] .sticky-file-header {
-  top: 0 !important;
+[data-repofit-native-review] :is(.sticky-file-header, [data-repofit-native-header]) {
+  position: static !important;
 }
 [data-repofit-native-review]
   :is(
