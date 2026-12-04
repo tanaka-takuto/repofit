@@ -17,6 +17,7 @@ import suggestionsCss from "../../features/development-suggestions/issue-suggest
 import { IssueSuggestions } from "../../features/development-suggestions/IssueSuggestions";
 import fileDependenciesCss from "../../features/file-dependencies/file-dependencies.css?inline";
 import { FileDependencies } from "../../features/file-dependencies/FileDependencies";
+import "../../features/file-dependencies/native-review.css";
 import "../../features/milestone-calendar/milestone-calendar.css";
 import { MilestoneCalendar } from "../../features/milestone-calendar/MilestoneCalendar";
 import { milestoneControl } from "../../features/milestone-calendar/github-milestones";

@@ -4,7 +4,6 @@ import { FileDiff } from "./FileDiff";
 import { graphPresentation } from "./graph";
 import { loadFileGraph } from "./github-files";
 import { layoutFiles, nodeHeight, nodeWidth } from "./layout";
-import { ScrollControls, useScrollControls } from "./scroll";
 
 type Graph = Awaited<ReturnType<typeof loadFileGraph>>;
 type Result = { graph: Graph } | { error: string };
@@ -13,7 +12,7 @@ function GraphView({ graph }: { graph: Graph }) {
   const [selected, setSelected] = useState<string>();
   const graphStart = useRef<HTMLDivElement>(null);
   const preview = useRef<HTMLElement>(null);
-  const { ref: graphViewport, ...graphScroll } = useScrollControls("horizontal");
+  const graphViewport = useRef<HTMLDivElement>(null);
   const presentation = useMemo(() => {
     const grouped = graphPresentation(
       graph.nodes.map(({ path }) => path),
@@ -84,105 +83,97 @@ function GraphView({ graph }: { graph: Graph }) {
         >
           View inline diff
         </button>
-        <ScrollControls axis="horizontal" viewportId="dependency-viewport" {...graphScroll} />
       </div>
       {groups.length > 0 && (
-        <div className="graph-frame" data-left={graphScroll.previous} data-right={graphScroll.next}>
-          <div
-            className="viewport"
-            id="dependency-viewport"
-            ref={graphViewport}
-            role="region"
-            aria-label="Changed file dependencies"
-            tabIndex={0}
-          >
-            <div className="canvas" style={{ width, height }}>
-              <svg width={width} height={height} aria-hidden="true">
-                <defs>
-                  <marker
-                    id="arrow"
-                    viewBox="0 0 8 8"
-                    refX="7"
-                    refY="4"
-                    markerWidth="7"
-                    markerHeight="7"
-                    orient="auto"
-                  >
-                    <path d="M0 0 L8 4 L0 8 Z" />
-                  </marker>
-                  <marker
-                    id="selected-arrow"
-                    viewBox="0 0 8 8"
-                    refX="7"
-                    refY="4"
-                    markerWidth="7"
-                    markerHeight="7"
-                    orient="auto"
-                  >
-                    <path d="M0 0 L8 4 L0 8 Z" />
-                  </marker>
-                </defs>
-                {lines.map(({ edge: { from, to }, path }) => {
-                  const active = from === selected || to === selected;
-                  return (
-                    <path
-                      key={JSON.stringify([from, to])}
-                      className={active ? "edge active" : "edge"}
-                      d={path}
-                      markerEnd={active ? "url(#selected-arrow)" : "url(#arrow)"}
-                    />
-                  );
-                })}
-              </svg>
-              {groups.map(({ path, tests }) => {
-                const split = path.lastIndexOf("/");
+        <div
+          className="viewport"
+          ref={graphViewport}
+          role="region"
+          aria-label="Changed file dependencies"
+          tabIndex={0}
+        >
+          <div className="canvas" style={{ width, height }}>
+            <svg width={width} height={height} aria-hidden="true">
+              <defs>
+                <marker
+                  id="arrow"
+                  viewBox="0 0 8 8"
+                  refX="7"
+                  refY="4"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto"
+                >
+                  <path d="M0 0 L8 4 L0 8 Z" />
+                </marker>
+                <marker
+                  id="selected-arrow"
+                  viewBox="0 0 8 8"
+                  refX="7"
+                  refY="4"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto"
+                >
+                  <path d="M0 0 L8 4 L0 8 Z" />
+                </marker>
+              </defs>
+              {lines.map(({ edge: { from, to }, path }) => {
+                const active = from === selected || to === selected;
                 return (
-                  <div
-                    key={path}
-                    className="file"
-                    style={{
-                      left: points.get(path)?.x,
-                      top: points.get(path)?.y,
-                      width: nodeWidth,
-                      height: nodeHeight,
-                    }}
-                  >
-                    <button
-                      type="button"
-                      className="file-button"
-                      title={path}
-                      aria-label={path}
-                      aria-pressed={selected === path}
-                      onClick={() => select(path)}
-                    >
-                      <strong>{path.slice(split + 1)}</strong>
-                      {split >= 0 && <small>{path.slice(0, split)}</small>}
-                    </button>
-                    {tests.length > 0 && (
-                      <div className="node-tests">
-                        {tests.map((test) => (
-                          <button
-                            type="button"
-                            key={test}
-                            title={test}
-                            aria-label={`Test: ${test}`}
-                            aria-pressed={selected === test}
-                            onClick={() => select(test)}
-                          >
-                            {selected === test && <span aria-hidden="true">✓ </span>}
-                            {tests.length === 1
-                              ? "Test"
-                              : test.includes(".spec.")
-                                ? "Spec"
-                                : "Test"}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  <path
+                    key={JSON.stringify([from, to])}
+                    className={active ? "edge active" : "edge"}
+                    d={path}
+                    markerEnd={active ? "url(#selected-arrow)" : "url(#arrow)"}
+                  />
                 );
               })}
-            </div>
+            </svg>
+            {groups.map(({ path, tests }) => {
+              const split = path.lastIndexOf("/");
+              return (
+                <div
+                  key={path}
+                  className="file"
+                  style={{
+                    left: points.get(path)?.x,
+                    top: points.get(path)?.y,
+                    width: nodeWidth,
+                    height: nodeHeight,
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="file-button"
+                    title={path}
+                    aria-label={path}
+                    aria-pressed={selected === path}
+                    onClick={() => select(path)}
+                  >
+                    <strong>{path.slice(split + 1)}</strong>
+                    {split >= 0 && <small>{path.slice(0, split)}</small>}
+                  </button>
+                  {tests.length > 0 && (
+                    <div className="node-tests">
+                      {tests.map((test) => (
+                        <button
+                          type="button"
+                          key={test}
+                          title={test}
+                          aria-label={`Test: ${test}`}
+                          aria-pressed={selected === test}
+                          onClick={() => select(test)}
+                        >
+                          {selected === test && <span aria-hidden="true">✓ </span>}
+                          {tests.length === 1 ? "Test" : test.includes(".spec.") ? "Spec" : "Test"}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
