@@ -1,19 +1,22 @@
 import { pinHref, validPath } from "../code-tools/code-context";
 import { loadCodePage } from "../code-tools/github-code";
 import type { GithubPage } from "../../github/page";
-import type { FilePatch } from "./diff";
+import {
+  loadSessionFileComparison,
+  type ChangedFile,
+  type FileComparison,
+} from "./github-session-files";
 import { fileDependencies, typescriptPath } from "./graph";
 
-type ChangedFile = FilePatch & { filename: string; status: string; blob_url: string };
+type ApiFile = ChangedFile & { status: string; blob_url: string };
 type Tree = { truncated: boolean; tree: { path: string; type: string }[] };
+
+class SessionFallback extends Error {}
 
 async function readApi<T>(path: string, signal: AbortSignal) {
   const response = await fetch("https://api.github.com" + path, { credentials: "omit", signal });
   if (!response.ok) {
-    if (response.status === 404)
-      throw new Error("The graph currently supports public pull requests.");
-    if (response.status === 403 || response.status === 429)
-      throw new Error("GitHub’s public API limit may have been reached. Try again later.");
+    if ([401, 403, 404, 429].includes(response.status)) throw new SessionFallback();
     throw new Error("Could not read changed files from GitHub.");
   }
   return {
@@ -22,7 +25,7 @@ async function readApi<T>(path: string, signal: AbortSignal) {
   };
 }
 
-function blobRef(file: ChangedFile) {
+function blobRef(file: ApiFile) {
   const url = new URL(file.blob_url);
   const match = /^\/([\w.-]+\/[\w.-]+)\/blob\/([a-f0-9]{40})\//u.exec(url.pathname);
   if (url.origin !== "https://github.com" || !match?.[1] || !match[2]) {
@@ -37,15 +40,14 @@ async function diffHref(path: string) {
   return "#diff-" + hex.join("");
 }
 
-export async function loadFileGraph(page: GithubPage, cancellation: AbortSignal) {
-  const signal = AbortSignal.any([cancellation, AbortSignal.timeout(25_000)]);
+async function loadPublicFileComparison(
+  page: GithubPage,
+  signal: AbortSignal,
+): Promise<FileComparison | null> {
   const path = `/repos/${page.repository}/pulls/${page.number}/files`;
-  const listed: ChangedFile[] = [];
+  const listed: ApiFile[] = [];
   for (let index = 1; index <= 3; index++) {
-    const { data, more } = await readApi<ChangedFile[]>(
-      `${path}?per_page=100&page=${index}`,
-      signal,
-    );
+    const { data, more } = await readApi<ApiFile[]>(`${path}?per_page=100&page=${index}`, signal);
     listed.push(...data);
     if (!more) break;
     if (index === 3)
@@ -56,7 +58,7 @@ export async function loadFileGraph(page: GithubPage, cancellation: AbortSignal)
       file.status !== "removed" && typescriptPath.test(file.filename) && validPath(file.filename),
   );
   const [first] = files;
-  if (!first) return { nodes: [], edges: [], unreadable: [] };
+  if (!first) return null;
   if (files.length > 40) throw new Error("The graph supports up to 40 changed TypeScript files.");
   const { oid, repository } = blobRef(first);
   if (files.some((file) => blobRef(file).oid !== oid)) {
@@ -71,6 +73,17 @@ export async function loadFileGraph(page: GithubPage, cancellation: AbortSignal)
     tree.tree.filter(({ type }) => type === "blob").map(({ path }) => path),
   );
 
+  return { repository, oid, files, repositoryFiles };
+}
+
+export async function loadFileGraph(page: GithubPage, cancellation: AbortSignal) {
+  const signal = AbortSignal.any([cancellation, AbortSignal.timeout(25_000)]);
+  const comparison = await loadPublicFileComparison(page, signal).catch((error: unknown) => {
+    if (!(error instanceof SessionFallback)) throw error;
+    return loadSessionFileComparison(page, signal);
+  });
+  if (!comparison) return { nodes: [], edges: [], unreadable: [] };
+  const { repository, oid, files, repositoryFiles } = comparison;
   const paths = [...new Set(files.map(({ filename }) => filename))];
   const sources = new Map<string, string>();
   const unreadable: string[] = [];
