@@ -183,6 +183,20 @@ export default defineContentScript({
         };
         fileGraph.root.render(createElement(FileDependencies, { page }));
       }
+      if (fileGraph) {
+        // GitHub can place the tabs in a narrower container than the diff.
+        const gutter = 16;
+        const { left, right } = fileGraph.host.getBoundingClientRect();
+        const viewportWidth = document.documentElement.clientWidth;
+        fileGraph.host.style.setProperty(
+          "--repofit-file-graph-margin-left",
+          `${Math.min(0, gutter - left)}px`,
+        );
+        fileGraph.host.style.setProperty(
+          "--repofit-file-graph-margin-right",
+          `${Math.min(0, right - viewportWidth + gutter)}px`,
+        );
+      }
       const issuePicker = page?.kind === "pull" ? developmentIssuePicker() : null;
       if (
         suggestions &&

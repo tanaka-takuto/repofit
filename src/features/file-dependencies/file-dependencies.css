@@ -5,6 +5,8 @@
   color: var(--fgColor-default, #1f2328);
 }
 details {
+  margin-left: var(--repofit-file-graph-margin-left, 0px);
+  margin-right: var(--repofit-file-graph-margin-right, 0px);
   border: 1px solid var(--borderColor-default, #d1d9e0);
   border-radius: 6px;
   background: var(--bgColor-default, #fff);
